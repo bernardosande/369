@@ -1,0 +1,352 @@
+'use client'
+
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
+import { useState, useMemo } from 'react'
+import { getWorkoutByDay, Exercise } from '@/lib/workouts'
+import { YouTubeEmbed } from '@/components/YouTubeEmbed'
+import { Timer } from '@/components/Timer'
+
+// ─── Types ─────────────────────────────────────────────────
+type Profile = {
+  id: string
+  full_name: string | null
+  current_day_index: number
+}
+
+type Props = {
+  user: User
+  profile: Profile | null
+}
+
+type Phase = 'overview' | 'warmup' | 'workout' | 'cooldown' | 'finished'
+
+// ─── Dashboard ─────────────────────────────────────────────
+export default function DashboardClient({ user, profile }: Props) {
+  const supabase = createClient()
+  const router = useRouter()
+  
+  const [phase, setPhase] = useState<Phase>('overview')
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [isFinishing, setIsFinishing] = useState(false)
+
+  // ── Onboarding Redirect ──────────────────────────────────
+  if (!profile || !profile.full_name) {
+    return (
+      <main className="min-h-screen bg-brand-dark flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-brand-orange/[0.05] blur-[100px] rounded-full pointer-events-none" />
+        <div className="max-w-lg text-center relative z-10">
+          <span className="section-tag opacity-0 animate-fade-up">Bem-vindo</span>
+          <h2 className="font-display text-6xl sm:text-7xl mb-5 leading-[0.9] opacity-0 animate-fade-up-delay">
+            VAMOS<br/><span className="text-gradient-orange">COMEÇAR</span>
+          </h2>
+          <button onClick={() => router.push('/onboarding')} className="btn-orange inline-block opacity-0 animate-fade-up-delay2">
+            Configurar Perfil
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  // ── Data ─────────────────────────────────────────────────
+  const currentDayIndex = profile.current_day_index || 1
+  const workoutDay = useMemo(() => getWorkoutByDay(currentDayIndex), [currentDayIndex])
+  
+  // ── Logic ────────────────────────────────────────────────
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    router.push('/login')
+    router.refresh()
+  }
+
+  const handleFinishDay = async () => {
+    setIsFinishing(true)
+    
+    // Log the workout
+    await supabase.from('cali_workout_logs').insert({
+      profile_id: profile.id,
+      day_index: currentDayIndex,
+    })
+
+    // Advance day
+    await supabase.from('cali_profiles').update({
+      current_day_index: currentDayIndex + 1
+    }).eq('id', profile.id)
+
+    // Reset state & refresh
+    setPhase('overview')
+    setCurrentIndex(0)
+    setIsFinishing(false)
+    router.refresh()
+  }
+
+  const currentList = useMemo(() => {
+    if (phase === 'warmup') return workoutDay.warmup
+    if (phase === 'workout') return workoutDay.exercises
+    if (phase === 'cooldown') return workoutDay.cooldown
+    return []
+  }, [phase, workoutDay])
+
+  const currentExercise = currentList[currentIndex]
+
+  const goNext = () => {
+    if (currentIndex < currentList.length - 1) {
+      setCurrentIndex(currentIndex + 1)
+    } else {
+      // Transition to next phase
+      if (phase === 'warmup') { setPhase('workout'); setCurrentIndex(0) }
+      else if (phase === 'workout') { setPhase('cooldown'); setCurrentIndex(0) }
+      else if (phase === 'cooldown') { setPhase('finished'); setCurrentIndex(0) }
+    }
+  }
+
+  const goBack = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1)
+    } else {
+      // Transition to previous phase
+      if (phase === 'workout') {
+        if (workoutDay.warmup.length > 0) {
+          setPhase('warmup')
+          setCurrentIndex(workoutDay.warmup.length - 1)
+        } else {
+          setPhase('overview')
+        }
+      } else if (phase === 'cooldown') {
+        if (workoutDay.exercises.length > 0) {
+          setPhase('workout')
+          setCurrentIndex(workoutDay.exercises.length - 1)
+        } else {
+          setPhase('overview')
+        }
+      } else if (phase === 'warmup') {
+        setPhase('overview')
+      }
+    }
+  }
+
+  const calculateEstimatedTime = () => {
+    let totalSeconds = 0
+    const allExercises = [...workoutDay.warmup, ...workoutDay.exercises, ...workoutDay.cooldown]
+    
+    allExercises.forEach(ex => {
+      // tempo de exercicio (ou 45s por série para repetições)
+      if (ex.type === 'time' && ex.durationSeconds) {
+        totalSeconds += ex.sets * ex.durationSeconds
+      } else {
+        totalSeconds += ex.sets * 45
+      }
+      // descanso entre séries (30s)
+      totalSeconds += (ex.sets - 1) * 30
+    })
+
+    // descanso entre exercícios (15s)
+    totalSeconds += (allExercises.length - 1) * 15
+
+    return Math.ceil(totalSeconds / 60)
+  }
+
+  // ── Render Helpers ───────────────────────────────────────
+  const renderOverview = () => {
+    const estimatedMinutes = calculateEstimatedTime()
+    
+    return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
+      <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span className="section-tag">Treino de Hoje</span>
+          <h2 className="font-display text-4xl sm:text-5xl leading-[1.1] text-gradient-orange">
+            {workoutDay.title}
+          </h2>
+        </div>
+        <div className="flex sm:flex-col gap-6 sm:gap-0 sm:text-right pb-1">
+          <div>
+            <div className="text-white/40 text-[10px] uppercase tracking-widest mb-1">Duração Est.</div>
+            <div className="text-white/80 font-mono text-sm">~{estimatedMinutes} min</div>
+          </div>
+          <div className="sm:mt-3">
+            <div className="text-white/40 text-[10px] uppercase tracking-widest mb-1">Dia atual</div>
+            <div className="text-white/80 font-mono text-sm">Dia {currentDayIndex}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="glass-card overflow-hidden mb-8">
+        <div className="p-4 sm:p-6 bg-white/[0.02] border-b border-brand-border">
+          <h3 className="font-display text-xl tracking-wide mb-1">Resumo do Treino</h3>
+          <p className="text-white/40 text-xs">O que você fará hoje.</p>
+        </div>
+        <div className="p-4 sm:p-6 space-y-6">
+          {/* Warmup */}
+          {workoutDay.warmup.length > 0 && (
+            <div>
+              <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Alongamento Inicial</h4>
+              <ul className="space-y-2">
+                {workoutDay.warmup.map(ex => (
+                  <li key={ex.id} className="text-sm text-white/70 flex justify-between">
+                    <span>{ex.name}</span>
+                    <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Workout */}
+          <div>
+            <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Treino Principal</h4>
+            <ul className="space-y-2">
+              {workoutDay.exercises.map(ex => (
+                <li key={ex.id} className="text-sm text-white/70 flex justify-between">
+                  <span>{ex.name}</span>
+                  <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Cooldown */}
+          {workoutDay.cooldown.length > 0 && (
+            <div>
+              <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Desalongamento</h4>
+              <ul className="space-y-2">
+                {workoutDay.cooldown.map(ex => (
+                  <li key={ex.id} className="text-sm text-white/70 flex justify-between">
+                    <span>{ex.name}</span>
+                    <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <button onClick={() => { setPhase(workoutDay.warmup.length > 0 ? 'warmup' : 'workout'); setCurrentIndex(0); }} 
+              className="btn-orange w-full text-center block text-[14px] py-4 shadow-orange-glow">
+        INICIAR TREINO →
+      </button>
+    </div>
+    )
+  }
+
+  const renderExercise = () => {
+    if (!currentExercise) return null
+    const isTimeBased = currentExercise.type === 'time' && currentExercise.durationSeconds
+
+    let phaseName = 'TREINO'
+    if (phase === 'warmup') phaseName = 'ALONGAMENTO'
+    if (phase === 'cooldown') phaseName = 'DESALONGAMENTO'
+
+    return (
+      <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
+        
+        {/* Header (Progress) */}
+        <div className="mb-4 sm:mb-6 flex items-center justify-between">
+          <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-brand-orange border border-brand-orange/30 bg-brand-orange/10 px-3 py-1 rounded-full">
+            {phaseName}
+          </span>
+          <span className="text-white/40 font-mono text-xs">
+            {currentIndex + 1} / {currentList.length}
+          </span>
+        </div>
+
+        {/* Video Embed */}
+        <div className="mb-6 shadow-card rounded-xl">
+          <YouTubeEmbed videoId={currentExercise.videoId} />
+        </div>
+
+        {/* Info */}
+        <div className="text-center mb-8">
+          <h2 className="font-display text-3xl sm:text-4xl text-white mb-2">{currentExercise.name}</h2>
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-brand-orange font-mono text-lg">{currentExercise.sets} Séries</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-border"></span>
+            <span className="text-white/60 uppercase tracking-wider text-sm">{currentExercise.repsOrTime}</span>
+          </div>
+        </div>
+
+        {/* Action Area (Timer or Button) */}
+        <div className="flex-1 flex flex-col items-center justify-center mb-8">
+          {isTimeBased ? (
+            <Timer 
+              durationSeconds={currentExercise.durationSeconds!} 
+              onComplete={goNext} 
+            />
+          ) : (
+            <div className="w-32 h-32 rounded-full border-4 border-white/5 flex items-center justify-center">
+              <span className="text-white/20 uppercase tracking-widest text-[10px] text-center px-4">
+                Faça as<br/>repetições<br/>no seu tempo
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Footer (Next/Back Button) */}
+        <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-3">
+          <button onClick={goBack} className="btn-ghost !px-2 py-4 text-[10px] sm:text-[12px]">
+            ← Voltar
+          </button>
+          <button onClick={goNext} className="btn-orange !px-2 py-4 text-[10px] sm:text-[12px]">
+            {currentIndex === currentList.length - 1 ? 'Concluir →' : 'Próximo →'}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const renderFinished = () => (
+    <div className="max-w-md mx-auto px-6 py-20 relative z-10 text-center animate-fade-in flex flex-col items-center justify-center min-h-[80vh]">
+      <div className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-8 shadow-[0_0_40px_rgba(34,197,94,0.2)]">
+        <svg className="w-10 h-10 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+      </div>
+      
+      <h2 className="font-display text-5xl sm:text-6xl leading-[0.9] mb-4">
+        TREINO <span className="text-gradient-orange">CONCLUÍDO</span>
+      </h2>
+      <p className="text-white/40 mb-12 text-sm max-w-xs mx-auto">
+        Excelente trabalho! Seu progresso está sendo contabilizado para o próximo dia.
+      </p>
+
+      <button 
+        onClick={handleFinishDay} 
+        disabled={isFinishing}
+        className="btn-orange w-full py-4 text-[13px] shadow-orange-glow"
+      >
+        {isFinishing ? 'Salvando...' : 'SALVAR E FINALIZAR DIA'}
+      </button>
+    </div>
+  )
+
+  return (
+    <main className="min-h-screen bg-brand-dark relative">
+      {/* Background texture */}
+      <div className="fixed inset-0 bg-grid-pattern bg-grid opacity-20 pointer-events-none" />
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-orange/[0.03] blur-[150px] rounded-full pointer-events-none" />
+
+      {/* Header Clássico só aparece no Overview */}
+      {phase === 'overview' && (
+        <header className="border-b border-brand-border sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-xl animate-fade-in">
+          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <h1 className="brand-logo text-xl">
+              CALISTENIA<span className="text-brand-orange">369</span>
+            </h1>
+            <div className="flex items-center gap-3">
+              <span className="text-white/30 text-xs hidden sm:block">{profile.full_name}</span>
+              <button onClick={handleLogout} className="text-white/25 text-[11px] hover:text-white/60 transition-colors uppercase tracking-[0.15em] ml-2">Sair</button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Roteamento Interno */}
+      {phase === 'overview' && renderOverview()}
+      {(phase === 'warmup' || phase === 'workout' || phase === 'cooldown') && renderExercise()}
+      {phase === 'finished' && renderFinished()}
+
+    </main>
+  )
+}
