@@ -1,5 +1,5 @@
 -- ============================================================
--- BLAUZENGANG — SQL de Setup do Supabase (App Calistenia 3-6-9)
+-- 369 — SQL de Setup do Supabase (App Calistenia 3-6-9)
 -- Cole no SQL Editor do painel Supabase (supabase.com/dashboard)
 -- Lembre-se de deletar ou resetar suas tabelas antigas antes de rodar isso.
 -- ============================================================

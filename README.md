@@ -16,7 +16,7 @@ Aplicação Next.js 15 para gestão de alunos da consultoria 369.
 ### 2. Instalar dependências
 Abra o **PowerShell ou CMD como Administrador** dentro desta pasta:
 ```bash
-cd C:\Users\Gilma\.gemini\antigravity\scratch\blauzengang-app
+cd C:\Users\Gilma\.gemini\antigravity\scratch\369-app
 npm install
 ```
 

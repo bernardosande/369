@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { useState, useMemo } from 'react'
-import { getWorkoutByDay, Exercise } from '@/lib/workouts'
+import { getWorkoutByDay, buildWorkoutPlaylist, PlaylistItem, ExerciseGroup } from '@/lib/workouts'
 import { YouTubeEmbed } from '@/components/YouTubeEmbed'
 import { Timer } from '@/components/Timer'
 
@@ -20,15 +20,15 @@ type Props = {
   profile: Profile | null
 }
 
-type Phase = 'overview' | 'warmup' | 'workout' | 'cooldown' | 'finished'
+type Phase = 'overview' | 'playing' | 'finished'
 
-// ─── Dashboard ─────────────────────────────────────────────
+// ─── Component ─────────────────────────────────────────────
 export default function DashboardClient({ user, profile }: Props) {
   const supabase = createClient()
   const router = useRouter()
   
   const [phase, setPhase] = useState<Phase>('overview')
-  const [currentIndex, setCurrentIndex] = useState(0)
+  const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [isFinishing, setIsFinishing] = useState(false)
 
   // ── Onboarding Redirect ──────────────────────────────────
@@ -52,6 +52,7 @@ export default function DashboardClient({ user, profile }: Props) {
   // ── Data ─────────────────────────────────────────────────
   const currentDayIndex = profile.current_day_index || 1
   const workoutDay = useMemo(() => getWorkoutByDay(currentDayIndex), [currentDayIndex])
+  const playlist = useMemo(() => buildWorkoutPlaylist(workoutDay), [workoutDay])
   
   // ── Logic ────────────────────────────────────────────────
   const handleLogout = async () => {
@@ -62,94 +63,72 @@ export default function DashboardClient({ user, profile }: Props) {
 
   const handleFinishDay = async () => {
     setIsFinishing(true)
-    
-    // Log the workout
     await supabase.from('cali_workout_logs').insert({
       profile_id: profile.id,
       day_index: currentDayIndex,
     })
-
-    // Advance day
     await supabase.from('cali_profiles').update({
       current_day_index: currentDayIndex + 1
     }).eq('id', profile.id)
 
-    // Reset state & refresh
     setPhase('overview')
-    setCurrentIndex(0)
+    setCurrentStepIndex(0)
     setIsFinishing(false)
     router.refresh()
   }
 
-  const currentList = useMemo(() => {
-    if (phase === 'warmup') return workoutDay.warmup
-    if (phase === 'workout') return workoutDay.exercises
-    if (phase === 'cooldown') return workoutDay.cooldown
-    return []
-  }, [phase, workoutDay])
-
-  const currentExercise = currentList[currentIndex]
+  const currentItem = playlist[currentStepIndex]
 
   const goNext = () => {
-    if (currentIndex < currentList.length - 1) {
-      setCurrentIndex(currentIndex + 1)
+    if (currentStepIndex < playlist.length - 1) {
+      setCurrentStepIndex(prev => prev + 1)
     } else {
-      // Transition to next phase
-      if (phase === 'warmup') { setPhase('workout'); setCurrentIndex(0) }
-      else if (phase === 'workout') { setPhase('cooldown'); setCurrentIndex(0) }
-      else if (phase === 'cooldown') { setPhase('finished'); setCurrentIndex(0) }
+      setPhase('finished')
     }
   }
 
   const goBack = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1)
+    if (currentStepIndex > 0) {
+      setCurrentStepIndex(prev => prev - 1)
     } else {
-      // Transition to previous phase
-      if (phase === 'workout') {
-        if (workoutDay.warmup.length > 0) {
-          setPhase('warmup')
-          setCurrentIndex(workoutDay.warmup.length - 1)
-        } else {
-          setPhase('overview')
-        }
-      } else if (phase === 'cooldown') {
-        if (workoutDay.exercises.length > 0) {
-          setPhase('workout')
-          setCurrentIndex(workoutDay.exercises.length - 1)
-        } else {
-          setPhase('overview')
-        }
-      } else if (phase === 'warmup') {
-        setPhase('overview')
-      }
+      setPhase('overview')
     }
+  }
+
+  const startWorkout = () => {
+    setPhase('playing')
+    setCurrentStepIndex(0)
   }
 
   const calculateEstimatedTime = () => {
     let totalSeconds = 0
-    const allExercises = [...workoutDay.warmup, ...workoutDay.exercises, ...workoutDay.cooldown]
-    
-    allExercises.forEach(ex => {
-      // tempo de exercicio (ou 45s por série para repetições)
-      if (ex.type === 'time' && ex.durationSeconds) {
-        totalSeconds += ex.sets * ex.durationSeconds
+    playlist.forEach(item => {
+      if (item.type === 'rest') {
+        totalSeconds += item.duration
       } else {
-        totalSeconds += ex.sets * 45
+        if (item.exercise.type === 'time' && item.exercise.durationSeconds) {
+          totalSeconds += item.exercise.durationSeconds
+        } else {
+          totalSeconds += 45 // 45s por série baseada em reps
+        }
       }
-      // descanso entre séries (30s)
-      totalSeconds += (ex.sets - 1) * 30
     })
-
-    // descanso entre exercícios (15s)
-    totalSeconds += (allExercises.length - 1) * 15
-
     return Math.ceil(totalSeconds / 60)
   }
 
   // ── Render Helpers ───────────────────────────────────────
   const renderOverview = () => {
     const estimatedMinutes = calculateEstimatedTime()
+    
+    // Função auxiliar para renderizar listas de ExerciseGroup[] no overview
+    const renderGroupList = (groups: ExerciseGroup[]) => {
+      return groups.flatMap(g => g).map(ex => (
+        <li key={ex.id} className="text-sm text-white/70 flex justify-between">
+          <span>{ex.name}</span>
+          <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
+        </li>
+      ))
+    }
     
     return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
@@ -178,52 +157,28 @@ export default function DashboardClient({ user, profile }: Props) {
           <p className="text-white/40 text-xs">O que você fará hoje.</p>
         </div>
         <div className="p-4 sm:p-6 space-y-6">
-          {/* Warmup */}
           {workoutDay.warmup.length > 0 && (
             <div>
               <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Alongamento Inicial</h4>
-              <ul className="space-y-2">
-                {workoutDay.warmup.map(ex => (
-                  <li key={ex.id} className="text-sm text-white/70 flex justify-between">
-                    <span>{ex.name}</span>
-                    <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
-                  </li>
-                ))}
-              </ul>
+              <ul className="space-y-2">{renderGroupList(workoutDay.warmup)}</ul>
             </div>
           )}
 
-          {/* Workout */}
           <div>
             <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Treino Principal</h4>
-            <ul className="space-y-2">
-              {workoutDay.exercises.map(ex => (
-                <li key={ex.id} className="text-sm text-white/70 flex justify-between">
-                  <span>{ex.name}</span>
-                  <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
-                </li>
-              ))}
-            </ul>
+            <ul className="space-y-2">{renderGroupList(workoutDay.exercises)}</ul>
           </div>
 
-          {/* Cooldown */}
           {workoutDay.cooldown.length > 0 && (
             <div>
               <h4 className="text-[11px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Desalongamento</h4>
-              <ul className="space-y-2">
-                {workoutDay.cooldown.map(ex => (
-                  <li key={ex.id} className="text-sm text-white/70 flex justify-between">
-                    <span>{ex.name}</span>
-                    <span className="font-mono text-white/30 text-xs">{ex.sets}x {ex.repsOrTime}</span>
-                  </li>
-                ))}
-              </ul>
+              <ul className="space-y-2">{renderGroupList(workoutDay.cooldown)}</ul>
             </div>
           )}
         </div>
       </div>
 
-      <button onClick={() => { setPhase(workoutDay.warmup.length > 0 ? 'warmup' : 'workout'); setCurrentIndex(0); }} 
+      <button onClick={startWorkout} 
               className="btn-orange w-full text-center block text-[14px] py-4 shadow-orange-glow">
         INICIAR TREINO →
       </button>
@@ -231,43 +186,90 @@ export default function DashboardClient({ user, profile }: Props) {
     )
   }
 
-  const renderExercise = () => {
-    if (!currentExercise) return null
-    const isTimeBased = currentExercise.type === 'time' && currentExercise.durationSeconds
+  const renderTimelineBars = () => {
+    return (
+      <div className="flex gap-1 mb-4">
+        {playlist.map((item, idx) => (
+          <div 
+            key={idx} 
+            className={`h-1.5 flex-1 rounded-full transition-colors ${
+              idx < currentStepIndex ? 'bg-brand-orange' : 
+              idx === currentStepIndex ? 'bg-white' : 'bg-white/10'
+            }`}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  const renderPlaying = () => {
+    if (!currentItem) return null
 
     let phaseName = 'TREINO'
-    if (phase === 'warmup') phaseName = 'ALONGAMENTO'
-    if (phase === 'cooldown') phaseName = 'DESALONGAMENTO'
+    if (currentItem.phase === 'warmup') phaseName = 'ALONGAMENTO'
+    if (currentItem.phase === 'cooldown') phaseName = 'DESALONGAMENTO'
+
+    if (currentItem.type === 'rest') {
+      return (
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
+          {renderTimelineBars()}
+          
+          <div className="text-center mt-10 mb-8 flex-1 flex flex-col items-center justify-center">
+            <h3 className="text-white/50 uppercase tracking-[0.2em] text-xs font-semibold mb-6">Descanso</h3>
+            
+            <div className="scale-125 mb-12">
+              <Timer 
+                durationSeconds={currentItem.duration} 
+                onComplete={goNext} 
+              />
+            </div>
+
+            {currentItem.nextExerciseName && (
+              <div className="bg-white/5 border border-brand-border rounded-xl p-5 w-full max-w-sm text-center">
+                <p className="text-white/40 text-[10px] uppercase tracking-widest mb-1">Próximo</p>
+                <p className="font-display text-xl text-white">{currentItem.nextExerciseName}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-3">
+            <button onClick={goBack} className="btn-ghost !px-2 py-4 text-[10px] sm:text-[12px]">
+              ← Voltar
+            </button>
+            <button onClick={goNext} className="btn-orange !px-2 py-4 text-[10px] sm:text-[12px]">
+              Pular Descanso →
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    const currentExercise = currentItem.exercise
+    const isTimeBased = currentExercise.type === 'time' && currentExercise.durationSeconds
 
     return (
       <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
+        {renderTimelineBars()}
         
-        {/* Header (Progress) */}
         <div className="mb-4 sm:mb-6 flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-brand-orange border border-brand-orange/30 bg-brand-orange/10 px-3 py-1 rounded-full">
             {phaseName}
           </span>
-          <span className="text-white/40 font-mono text-xs">
-            {currentIndex + 1} / {currentList.length}
-          </span>
         </div>
 
-        {/* Video Embed */}
         <div className="mb-6 shadow-card rounded-xl">
           <YouTubeEmbed videoId={currentExercise.videoId} />
         </div>
 
-        {/* Info */}
         <div className="text-center mb-8">
           <h2 className="font-display text-3xl sm:text-4xl text-white mb-2">{currentExercise.name}</h2>
           <div className="flex items-center justify-center gap-3">
-            <span className="text-brand-orange font-mono text-lg">{currentExercise.sets} Séries</span>
+            <span className="text-brand-orange font-mono text-lg">Série {currentItem.currentSet} de {currentExercise.sets}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-brand-border"></span>
             <span className="text-white/60 uppercase tracking-wider text-sm">{currentExercise.repsOrTime}</span>
           </div>
         </div>
 
-        {/* Action Area (Timer or Button) */}
         <div className="flex-1 flex flex-col items-center justify-center mb-8">
           {isTimeBased ? (
             <Timer 
@@ -283,13 +285,12 @@ export default function DashboardClient({ user, profile }: Props) {
           )}
         </div>
 
-        {/* Footer (Next/Back Button) */}
         <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-3">
           <button onClick={goBack} className="btn-ghost !px-2 py-4 text-[10px] sm:text-[12px]">
             ← Voltar
           </button>
           <button onClick={goNext} className="btn-orange !px-2 py-4 text-[10px] sm:text-[12px]">
-            {currentIndex === currentList.length - 1 ? 'Concluir →' : 'Próximo →'}
+            {currentStepIndex === playlist.length - 1 ? 'Concluir →' : 'Próximo →'}
           </button>
         </div>
       </div>
@@ -323,11 +324,9 @@ export default function DashboardClient({ user, profile }: Props) {
 
   return (
     <main className="min-h-screen bg-brand-dark relative">
-      {/* Background texture */}
       <div className="fixed inset-0 bg-grid-pattern bg-grid opacity-20 pointer-events-none" />
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-orange/[0.03] blur-[150px] rounded-full pointer-events-none" />
 
-      {/* Header Clássico só aparece no Overview */}
       {phase === 'overview' && (
         <header className="border-b border-brand-border sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-xl animate-fade-in">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
@@ -342,9 +341,8 @@ export default function DashboardClient({ user, profile }: Props) {
         </header>
       )}
 
-      {/* Roteamento Interno */}
       {phase === 'overview' && renderOverview()}
-      {(phase === 'warmup' || phase === 'workout' || phase === 'cooldown') && renderExercise()}
+      {phase === 'playing' && renderPlaying()}
       {phase === 'finished' && renderFinished()}
 
     </main>

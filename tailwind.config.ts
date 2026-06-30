@@ -17,7 +17,7 @@ const config: Config = {
           border:  '#1e1e1e',
           border2: '#2a2a2a',
           border3: '#333333',
-          orange:  '#F06A2A',
+          orange:  '#FF4800',
           'orange-dim': '#c4551f',
           muted:   '#666666',
         },
@@ -28,18 +28,18 @@ const config: Config = {
         body:    ['var(--font-inter)',  'sans-serif'],
       },
       backgroundImage: {
-        'orange-glow':  'radial-gradient(circle at center, rgba(240,106,42,0.12) 0%, transparent 70%)',
-        'orange-glow-top': 'radial-gradient(ellipse at 50% 0%, rgba(240,106,42,0.08) 0%, transparent 55%)',
+        'orange-glow':  'radial-gradient(circle at center, rgba(255,72,0,0.12) 0%, transparent 70%)',
+        'orange-glow-top': 'radial-gradient(ellipse at 50% 0%, rgba(255,72,0,0.08) 0%, transparent 55%)',
         'grid-pattern': 'linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px)',
       },
       backgroundSize: {
         'grid': '40px 40px',
       },
       boxShadow: {
-        'orange-glow':  '0 0 40px rgba(240,106,42,0.2)',
-        'orange-glow-lg': '0 0 80px rgba(240,106,42,0.15)',
+        'orange-glow':  '0 0 40px rgba(255,72,0,0.2)',
+        'orange-glow-lg': '0 0 80px rgba(255,72,0,0.15)',
         'card':         '0 4px 24px rgba(0,0,0,0.4)',
-        'card-hover':   '0 8px 40px rgba(0,0,0,0.6), 0 0 60px rgba(240,106,42,0.08)',
+        'card-hover':   '0 8px 40px rgba(0,0,0,0.6), 0 0 60px rgba(255,72,0,0.08)',
         'inner-glow':   'inset 0 1px 0 rgba(255,255,255,0.05)',
       },
       keyframes: {
@@ -52,8 +52,8 @@ const config: Config = {
           '100%': { opacity: '1' },
         },
         'pulse-orange': {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(240,106,42,0.4)' },
-          '50%':      { boxShadow: '0 0 0 8px rgba(240,106,42,0)' },
+          '0%, 100%': { boxShadow: '0 0 0 0 rgba(255,72,0,0.4)' },
+          '50%':      { boxShadow: '0 0 0 8px rgba(255,72,0,0)' },
         },
         'shimmer': {
           '0%':   { backgroundPosition: '-200% 0' },
