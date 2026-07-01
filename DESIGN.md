@@ -13,11 +13,21 @@ typography:
   display: "Tanker, sans-serif"
   logo: "Oswald, sans-serif"
   body: "Inter, sans-serif"
+rounded:
+  none: "0px"
+  sm: "4px"
+  md: "8px"
+  lg: "12px"
+  full: "9999px"
+spacing:
+  base: "8px"
+  card: "24px"
+  section: "64px"
 ---
 
 # 369 Brand System (Calistenia)
 
-Este documento segue o padrão `design.md` para integração de IA e documenta todas as diretrizes visuais, cores, tipografia e componentes baseados no design system atual do projeto. Ele serve como fonte da verdade (Source of Truth) para manter a consistência visual em novas telas e componentes.
+Este documento segue o padrão aberto do **Google Labs (`design.md`)** para integração de IA e documenta todas as diretrizes visuais, cores, tipografia e componentes baseados no design system atual do projeto. Ele serve como fonte da verdade (Source of Truth) para manter a consistência visual em novas telas e componentes.
 
 ---
 
@@ -46,10 +56,15 @@ O tema principal é **Dark Mode**, com uma identidade estética premium, agressi
 
 ---
 
-## 🔤 Tipografia
+## 🔤 Tipografia e Performance (Pilar Anti-Base64)
 
-O projeto utiliza três fontes principais, importadas do Google Fonts / Fontes Locais.
+O projeto utiliza três fontes principais, importadas de forma otimizada para garantir alta legibilidade e performance arquitetural.
 
+### 🚀 Performance e Carregamento Otimizado (Pilar Anti-Base64)
+Para evitar o "Buraco Negro do Base64" (exaustão da janela de contexto LLM e lentidão visual), **é estritamente proibido embutir arquivos de fonte em Base64 ou arquivos binários pesados diretamente no código ou na documentação.**
+As fontes (`Tanker`, `Oswald` e `Inter`) devem ser carregadas via **CDN oficial / Google Fonts (arquivos otimizados `.woff2`)** com estratégia de `preconnect` / `preload` no `index.html` ou geridas nativamente por loaders de framework (ex: `next/font`), eliminando bloqueio de renderização (FOUT/FOIT).
+
+### Hierarquia e Tokens:
 1. **Display (Títulos Grandes):** Token `display` (`Tanker`)
    - Uso: Títulos imponentes, numerais de destaque, cabeçalhos principais.
    - Classe Tailwind: `font-display`
