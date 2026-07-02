@@ -3,23 +3,24 @@
 import { useEffect, useState, useRef } from 'react'
 
 type TimerProps = {
-  durationSeconds: number
-  onComplete?: () => void
-}
+  durationSeconds: number;
+  onComplete?: () => void;
+  autoStart?: boolean;
+};
 
-export function Timer({ durationSeconds, onComplete }: TimerProps) {
-  const [timeLeft, setTimeLeft] = useState(durationSeconds)
-  const [isRunning, setIsRunning] = useState(false)
+export function Timer({ durationSeconds, onComplete, autoStart = true }: TimerProps) {
+  const [timeLeft, setTimeLeft] = useState(durationSeconds);
+  const [isRunning, setIsRunning] = useState(autoStart);
   
   // Ref para controlar chamadas repetidas do onComplete
-  const hasCompleted = useRef(false)
+  const hasCompleted = useRef(false);
 
   useEffect(() => {
     // Reset quando a duration muda (mudou de exercício)
-    setTimeLeft(durationSeconds)
-    setIsRunning(false)
-    hasCompleted.current = false
-  }, [durationSeconds])
+    setTimeLeft(durationSeconds);
+    setIsRunning(autoStart);
+    hasCompleted.current = false;
+  }, [durationSeconds, autoStart]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout

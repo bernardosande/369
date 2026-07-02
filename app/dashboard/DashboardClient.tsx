@@ -3,10 +3,11 @@
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
-import { useState, useMemo } from 'react'
-import { getWorkoutByDay, buildWorkoutPlaylist, PlaylistItem, ExerciseGroup } from '@/lib/workouts'
-import { YouTubeEmbed } from '@/components/YouTubeEmbed'
-import { Timer } from '@/components/Timer'
+import { useState, useMemo, useEffect } from 'react';
+import { getWorkoutByDay, buildWorkoutPlaylist, PlaylistItem, ExerciseGroup } from '@/lib/workouts';
+import { YouTubeEmbed } from '@/components/YouTubeEmbed';
+import { Timer } from '@/components/Timer';
+import { soundEffects } from '@/lib/audio';
 
 // ─── Types ─────────────────────────────────────────────────
 type Profile = {
@@ -80,25 +81,35 @@ export default function DashboardClient({ user, profile }: Props) {
   const currentItem = playlist[currentStepIndex]
 
   const goNext = () => {
-    if (currentStepIndex < playlist.length - 1) {
-      setCurrentStepIndex(prev => prev + 1)
-    } else {
-      setPhase('finished')
+    if (currentItem?.type === 'exercise') {
+      soundEffects.playFinish();
     }
-  }
+    if (currentStepIndex < playlist.length - 1) {
+      setCurrentStepIndex(prev => prev + 1);
+    } else {
+      setPhase('finished');
+    }
+  };
 
   const goBack = () => {
     if (currentStepIndex > 0) {
-      setCurrentStepIndex(prev => prev - 1)
+      setCurrentStepIndex(prev => prev - 1);
     } else {
-      setPhase('overview')
+      setPhase('overview');
     }
-  }
+  };
 
   const startWorkout = () => {
-    setPhase('playing')
-    setCurrentStepIndex(0)
-  }
+    soundEffects.playStart();
+    setPhase('playing');
+    setCurrentStepIndex(0);
+  };
+
+  useEffect(() => {
+    if (phase === 'playing' && currentStepIndex > 0 && currentItem?.type === 'exercise') {
+      soundEffects.playStart();
+    }
+  }, [phase, currentStepIndex, currentItem]);
 
   const calculateEstimatedTime = () => {
     let totalSeconds = 0
@@ -219,8 +230,10 @@ export default function DashboardClient({ user, profile }: Props) {
             
             <div className="scale-125 mb-12">
               <Timer 
+                key={`rest-${currentStepIndex}`}
                 durationSeconds={currentItem.duration} 
                 onComplete={goNext} 
+                autoStart={true}
               />
             </div>
 
@@ -273,8 +286,10 @@ export default function DashboardClient({ user, profile }: Props) {
         <div className="flex-1 flex flex-col items-center justify-center mb-8">
           {isTimeBased ? (
             <Timer 
+              key={`ex-${currentStepIndex}`}
               durationSeconds={currentExercise.durationSeconds!} 
               onComplete={goNext} 
+              autoStart={true}
             />
           ) : (
             <div className="w-32 h-32 rounded-full border-4 border-white/5 flex items-center justify-center">
