@@ -348,9 +348,15 @@ export default function DashboardClient({ user, profile }: Props) {
             <h1 className="brand-logo text-xl">
               CALISTENIA<span className="text-brand-orange">369</span>
             </h1>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => router.push('/catalogo')} 
+                className="text-brand-orange/80 hover:text-brand-orange text-xs uppercase tracking-[0.15em] transition-colors border border-brand-orange/20 hover:border-brand-orange/40 bg-brand-orange/5 px-2.5 py-1 rounded font-mono"
+              >
+                📋 Catálogo & Vídeos
+              </button>
               <span className="text-white/30 text-xs hidden sm:block">{profile.full_name}</span>
-              <button onClick={handleLogout} className="text-white/25 text-[11px] hover:text-white/60 transition-colors uppercase tracking-[0.15em] ml-2">Sair</button>
+              <button onClick={handleLogout} className="text-white/25 text-[11px] hover:text-white/60 transition-colors uppercase tracking-[0.15em] ml-1">Sair</button>
             </div>
           </div>
         </header>

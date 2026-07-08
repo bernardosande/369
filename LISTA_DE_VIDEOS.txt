@@ -1,0 +1,90 @@
+================================================================================
+                    REGISTRO GERAL DE TREINOS E VÍDEOS
+================================================================================
+Como editar os vídeos sem gastar tokens de IA:
+1. Abra o arquivo "data/workouts.json" em qualquer editor de texto ou VS Code.
+2. Localize o exercício pelo ID (ex: "a1_1") ou pelo Nome (ex: "Flexão").
+3. Troque o código do "videoId" para o novo vídeo do YouTube.
+   Exemplo: Se o link do vídeo for https://www.youtube.com/watch?v=edxiJ-s1GA0
+   o ID que você deve colar em videoId é: edxiJ-s1GA0
+================================================================================
+
+--- AQUECIMENTO PADRÃO ---
+[w_1] Mobilidade de Ombros - 1x 60 SEGS | Video ID: Na765G7QK5U | Link: https://www.youtube.com/watch?v=Na765G7QK5U
+[w_2] Rotação Torácica - 1x 10 Cada Lado | Video ID: EHZJns1bXPM | Link: https://www.youtube.com/watch?v=EHZJns1bXPM
+
+--- DESALONGAMENTO PADRÃO ---
+[cd_1] Alongamento Peitoral - 1x 60 SEGS | Video ID: Cka38QWoVeY | Link: https://www.youtube.com/watch?v=Cka38QWoVeY
+[cd_2] Posição da Criança - 1x 60 SEGS | Video ID: zauSHHqcfGM | Link: https://www.youtube.com/watch?v=zauSHHqcfGM
+
+--- DIA 1: Superiores (Nível 1) ---
+[a1_1] Flexão - 3x 3 RPE | Video ID: edxiJ-s1GA0 | Link: https://www.youtube.com/watch?v=edxiJ-s1GA0
+[a1_2] Flexão Joelho - 3x 6 RPE | Video ID: CMMIgELFtiI | Link: https://www.youtube.com/watch?v=CMMIgELFtiI
+[a1_3] Prancha Alta - 3x 30 SEGS | Video ID: Vx5Cf1lP3g0 | Link: https://www.youtube.com/watch?v=Vx5Cf1lP3g0
+[a1_4] Prancha Baixa - 3x 30 SEGS | Video ID: Qt_pARyRKZI | Link: https://www.youtube.com/watch?v=Qt_pARyRKZI
+[a1_5] Prancha Lateral (E) - 3x 15 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+[a1_6] Prancha Lateral (D) - 3x 15 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+
+--- DIA 2: Inferiores (Nível 1) ---
+[w_b1_1] Mobilidade de Quadril (Aquecimento) - 1x 60 SEGS | Video ID: m51AZSXMvEA | Link: https://www.youtube.com/watch?v=m51AZSXMvEA
+[w_b1_2] Agachamento Livre (Leve) (Aquecimento) - 1x 15 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b1_1] Agachamento Búlgaro (Cada perna) - 3x 3 Reps | Video ID: qHDB5HkOrrs | Link: https://www.youtube.com/watch?v=qHDB5HkOrrs
+[b1_2] Agachamento Normal - 3x 6 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b1_3] Isometria Agachamento (Cadeirinha) - 3x 30 SEGS | Video ID: mDdLC-yKudY | Link: https://www.youtube.com/watch?v=mDdLC-yKudY
+[b1_4] Panturrilha em Pé - 3x 15 Reps | Video ID: RHJIiWflo_s | Link: https://www.youtube.com/watch?v=RHJIiWflo_s
+[cd_b1_1] Alongamento Posterior de Coxa (Desalongamento) - 1x 60 SEGS | Video ID: jDFH__6aRGQ | Link: https://www.youtube.com/watch?v=jDFH__6aRGQ
+[cd_b1_2] Alongamento Quadríceps (Desalongamento) - 1x 60 SEGS | Video ID: Rt45IWGdSuk | Link: https://www.youtube.com/watch?v=Rt45IWGdSuk
+
+--- DIA 3: Cardio (Nível 1) ---
+[c1_1] Polichinelo - 3x 30 SEGS | Video ID: ov_GegSP7gY | Link: https://www.youtube.com/watch?v=ov_GegSP7gY
+[c1_2] Mountain Climbers - 3x 30 SEGS | Video ID: bTAnnkjzw88 | Link: https://www.youtube.com/watch?v=bTAnnkjzw88
+[c1_3] Burpee (sem flexão) - 3x 15 SEGS | Video ID: 68XOZKsvF5M | Link: https://www.youtube.com/watch?v=68XOZKsvF5M
+[c1_4] Corrida Estacionária (High Knees) - 3x 15 SEGS | Video ID: GjTALVhkSuw | Link: https://www.youtube.com/watch?v=GjTALVhkSuw
+
+--- DIA 4: Superiores (Nível 2) ---
+[a2_1] Flexão - 3x 6 RPE | Video ID: edxiJ-s1GA0 | Link: https://www.youtube.com/watch?v=edxiJ-s1GA0
+[a2_2] Flexão Joelho - 3x 6-9 RPE | Video ID: CMMIgELFtiI | Link: https://www.youtube.com/watch?v=CMMIgELFtiI
+[a2_3] Prancha Alta - 2x 45 SEGS | Video ID: Vx5Cf1lP3g0 | Link: https://www.youtube.com/watch?v=Vx5Cf1lP3g0
+[a2_4] Prancha Baixa - 2x 45 SEGS | Video ID: Qt_pARyRKZI | Link: https://www.youtube.com/watch?v=Qt_pARyRKZI
+[a2_5] Prancha Lateral (E) - 2x 30 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+[a2_6] Prancha Lateral (D) - 2x 30 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+
+--- DIA 5: Inferiores (Nível 2) ---
+[w_b2_1] Mobilidade de Quadril (Aquecimento) - 1x 60 SEGS | Video ID: m51AZSXMvEA | Link: https://www.youtube.com/watch?v=m51AZSXMvEA
+[w_b2_2] Agachamento Livre (Leve) (Aquecimento) - 1x 15 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b2_1] Agachamento Búlgaro (Cada perna) - 3x 6 Reps | Video ID: qHDB5HkOrrs | Link: https://www.youtube.com/watch?v=qHDB5HkOrrs
+[b2_2] Agachamento Normal - 3x 6-9 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b2_3] Isometria Agachamento (Cadeirinha) - 2x 45 SEGS | Video ID: mDdLC-yKudY | Link: https://www.youtube.com/watch?v=mDdLC-yKudY
+[b2_4] Panturrilha em Pé - 3x 20 Reps | Video ID: RHJIiWflo_s | Link: https://www.youtube.com/watch?v=RHJIiWflo_s
+[cd_b2_1] Alongamento Posterior de Coxa (Desalongamento) - 1x 60 SEGS | Video ID: jDFH__6aRGQ | Link: https://www.youtube.com/watch?v=jDFH__6aRGQ
+[cd_b2_2] Alongamento Quadríceps (Desalongamento) - 1x 60 SEGS | Video ID: Rt45IWGdSuk | Link: https://www.youtube.com/watch?v=Rt45IWGdSuk
+
+--- DIA 6: Cardio (Nível 2) ---
+[c2_1] Polichinelo - 2x 45 SEGS | Video ID: ov_GegSP7gY | Link: https://www.youtube.com/watch?v=ov_GegSP7gY
+[c2_2] Mountain Climbers - 2x 45 SEGS | Video ID: bTAnnkjzw88 | Link: https://www.youtube.com/watch?v=bTAnnkjzw88
+[c2_3] Burpee (sem flexão) - 2x 30 SEGS | Video ID: 68XOZKsvF5M | Link: https://www.youtube.com/watch?v=68XOZKsvF5M
+[c2_4] Corrida Estacionária (High Knees) - 2x 30 SEGS | Video ID: GjTALVhkSuw | Link: https://www.youtube.com/watch?v=GjTALVhkSuw
+
+--- DIA 7: Superiores (Nível 3) ---
+[a3_1] Flexão - 3x 9 RPE | Video ID: b_InAysKqSg | Link: https://www.youtube.com/watch?v=b_InAysKqSg
+[a3_2] Flexão Joelho - 3x 9-12 RPE | Video ID: CMMIgELFtiI | Link: https://www.youtube.com/watch?v=CMMIgELFtiI
+[a3_3] Prancha Alta - 2x 60 SEGS | Video ID: Vx5Cf1lP3g0 | Link: https://www.youtube.com/watch?v=Vx5Cf1lP3g0
+[a3_4] Prancha Baixa - 1x 90 SEGS | Video ID: Qt_pARyRKZI | Link: https://www.youtube.com/watch?v=Qt_pARyRKZI
+[a3_5] Prancha Lateral (E) - 2x 45 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+[a3_6] Prancha Lateral (D) - 2x 45 SEGS | Video ID: BSbTD2PWt5A | Link: https://www.youtube.com/watch?v=BSbTD2PWt5A
+
+--- DIA 8: Inferiores (Nível 3) ---
+[w_b3_1] Mobilidade de Quadril (Aquecimento) - 1x 60 SEGS | Video ID: m51AZSXMvEA | Link: https://www.youtube.com/watch?v=m51AZSXMvEA
+[w_b3_2] Agachamento Livre (Leve) (Aquecimento) - 1x 15 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b3_1] Agachamento Búlgaro (Cada perna) - 3x 9 Reps | Video ID: qHDB5HkOrrs | Link: https://www.youtube.com/watch?v=qHDB5HkOrrs
+[b3_2] Agachamento Normal - 3x 9-12 Reps | Video ID: FcQ77QxcotE | Link: https://www.youtube.com/watch?v=FcQ77QxcotE
+[b3_3] Isometria Agachamento (Cadeirinha) - 2x 60 SEGS | Video ID: mDdLC-yKudY | Link: https://www.youtube.com/watch?v=mDdLC-yKudY
+[b3_4] Panturrilha em Pé - 3x 25 Reps | Video ID: RHJIiWflo_s | Link: https://www.youtube.com/watch?v=RHJIiWflo_s
+[cd_b3_1] Alongamento Posterior de Coxa (Desalongamento) - 1x 60 SEGS | Video ID: jDFH__6aRGQ | Link: https://www.youtube.com/watch?v=jDFH__6aRGQ
+[cd_b3_2] Alongamento Quadríceps (Desalongamento) - 1x 60 SEGS | Video ID: Rt45IWGdSuk | Link: https://www.youtube.com/watch?v=Rt45IWGdSuk
+
+--- DIA 9: Cardio (Nível 3) ---
+[c3_1] Polichinelo - 2x 60 SEGS | Video ID: ov_GegSP7gY | Link: https://www.youtube.com/watch?v=ov_GegSP7gY
+[c3_2] Mountain Climbers - 2x 60 SEGS | Video ID: bTAnnkjzw88 | Link: https://www.youtube.com/watch?v=bTAnnkjzw88
+[c3_3] Burpee (sem flexão) - 2x 45 SEGS | Video ID: 68XOZKsvF5M | Link: https://www.youtube.com/watch?v=68XOZKsvF5M
+[c3_4] Corrida Estacionária (High Knees) - 2x 45 SEGS | Video ID: GjTALVhkSuw | Link: https://www.youtube.com/watch?v=GjTALVhkSuw
