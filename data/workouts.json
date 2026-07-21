@@ -59,8 +59,8 @@
             { "id": "s1_2", "name": "Flexão Inclinada (Mesa/Banco)", "videoId": "4dF1DOWzf20", "type": "reps", "sets": 3, "repsOrTime": "6 Reps" }
           ],
           [
-            { "id": "s1_3", "name": "Prancha com Joelhos", "videoId": "ASdvN_XEl_c", "type": "time", "sets": 3, "repsOrTime": "20 SEGS", "durationSeconds": 20 },
-            { "id": "s1_4", "name": "Prancha na Parede", "videoId": "pSHjTRCQxIw", "type": "time", "sets": 3, "repsOrTime": "20 SEGS", "durationSeconds": 20 }
+            { "id": "s1_3", "name": "Prancha com Joelhos", "videoId": "ynUw0YsrmUo", "type": "time", "sets": 3, "repsOrTime": "20 SEGS", "durationSeconds": 20 },
+            { "id": "s1_4", "name": "Prancha na Parede", "videoId": "v9LABVJ4MVA", "type": "time", "sets": 3, "repsOrTime": "20 SEGS", "durationSeconds": 20 }
           ],
           [
             { "id": "s1_5", "name": "Retração Escapular em Pé", "videoId": "JObYtU7Y7ag", "type": "reps", "sets": 2, "repsOrTime": "10 Reps" },
@@ -78,12 +78,12 @@
             { "id": "s2_2", "name": "Flexão Joelho", "videoId": "CMMIgELFtiI", "type": "reps", "sets": 3, "repsOrTime": "8 RPE" }
           ],
           [
-            { "id": "s2_3", "name": "Prancha Alta", "videoId": "Vx5Cf1lP3g0", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 },
-            { "id": "s2_4", "name": "Prancha Baixa", "videoId": "Qt_pARyRKZI", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 }
+            { "id": "s2_3", "name": "Prancha Alta", "videoId": "v9LABVJ4MVA", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 },
+            { "id": "s2_4", "name": "Prancha Baixa", "videoId": "ynUw0YsrmUo", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 }
           ],
           [
-            { "id": "s2_5", "name": "Prancha Lateral (E)", "videoId": "BSbTD2PWt5A", "type": "time", "sets": 2, "repsOrTime": "20 SEGS", "durationSeconds": 20 },
-            { "id": "s2_6", "name": "Prancha Lateral (D)", "videoId": "BSbTD2PWt5A", "type": "time", "sets": 2, "repsOrTime": "20 SEGS", "durationSeconds": 20 }
+            { "id": "s2_5", "name": "Prancha Lateral (E)", "videoId": "_rdfj379B48", "type": "time", "sets": 2, "repsOrTime": "20 SEGS", "durationSeconds": 20 },
+            { "id": "s2_6", "name": "Prancha Lateral (D)", "videoId": "_rdfj379B48", "type": "time", "sets": 2, "repsOrTime": "20 SEGS", "durationSeconds": 20 }
           ]
         ]
       },
@@ -97,12 +97,12 @@
             { "id": "s3_2", "name": "Flexão Joelho", "videoId": "CMMIgELFtiI", "type": "reps", "sets": 4, "repsOrTime": "12 RPE" }
           ],
           [
-            { "id": "s3_3", "name": "Prancha Alta", "videoId": "Vx5Cf1lP3g0", "type": "time", "sets": 2, "repsOrTime": "60 SEGS", "durationSeconds": 60 },
-            { "id": "s3_4", "name": "Prancha Baixa", "videoId": "Qt_pARyRKZI", "type": "time", "sets": 2, "repsOrTime": "60 SEGS", "durationSeconds": 60 }
+            { "id": "s3_3", "name": "Prancha Alta", "videoId": "v9LABVJ4MVA", "type": "time", "sets": 2, "repsOrTime": "60 SEGS", "durationSeconds": 60 },
+            { "id": "s3_4", "name": "Prancha Baixa", "videoId": "ynUw0YsrmUo", "type": "time", "sets": 2, "repsOrTime": "60 SEGS", "durationSeconds": 60 }
           ],
           [
-            { "id": "s3_5", "name": "Prancha Lateral (E)", "videoId": "BSbTD2PWt5A", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 },
-            { "id": "s3_6", "name": "Prancha Lateral (D)", "videoId": "BSbTD2PWt5A", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 }
+            { "id": "s3_5", "name": "Prancha Lateral (E)", "videoId": "_rdfj379B48", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 },
+            { "id": "s3_6", "name": "Prancha Lateral (D)", "videoId": "_rdfj379B48", "type": "time", "sets": 3, "repsOrTime": "30 SEGS", "durationSeconds": 30 }
           ]
         ]
       }
