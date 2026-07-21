@@ -23,6 +23,15 @@ spacing:
   base: "8px"
   card: "24px"
   section: "64px"
+aliases:
+  # Marca darkOnly — mesmo valor em light/dark (ver docs/specs/design-md-canonical-schema.md, AD24)
+  bg:      { light: "#0D0D0D", dark: "#0D0D0D" }
+  surface: { light: "#111111", dark: "#111111" }
+  fg:      { light: "#FFFFFF", dark: "#FFFFFF" }
+  fgMuted: { light: "rgba(255,255,255,.5)", dark: "rgba(255,255,255,.5)" }  # opacidade 40-70% na fonte, não hex fixo
+  border:  { light: "#1E1E1E", dark: "#1E1E1E" }
+  accent:  { light: "#FF4800", dark: "#FF4800" }
+colorMode: "darkOnly"
 ---
 
 # 369 Brand System (Calistenia)

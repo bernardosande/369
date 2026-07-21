@@ -2,14 +2,32 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { workouts, Exercise, ExerciseGroup } from '@/lib/workouts'
+import {
+  getWorkoutByFocusAndLevel,
+  getLevelConfig,
+  Exercise,
+  ExerciseGroup,
+  WorkoutFocus,
+  WorkoutLevel,
+} from '@/lib/workouts'
 import { YouTubeEmbed } from '@/components/YouTubeEmbed'
+
+const FOCUSES: WorkoutFocus[] = ['Superiores', 'Inferiores', 'Cardio'];
+const LEVELS: WorkoutLevel[] = [1, 2, 3];
+const FOCUS_EMOJI: Record<WorkoutFocus, string> = {
+  Superiores: '🏋️',
+  Inferiores: '🦵',
+  Cardio: '🏃',
+};
+const LEVEL_EMOJI: Record<number, string> = { 1: '🟢', 2: '🟡', 3: '🔴' };
 
 export default function CatalogoClient() {
   const router = useRouter()
-  const [activeDayIndex, setActiveDayIndex] = useState<number>(1)
+  const [activeFocus, setActiveFocus] = useState<WorkoutFocus>('Superiores')
+  const [activeLevel, setActiveLevel] = useState<WorkoutLevel>(1)
 
-  const currentDay = workouts.find(d => d.dayIndex === activeDayIndex) || workouts[0]
+  const currentDay = getWorkoutByFocusAndLevel(activeFocus, activeLevel)
+  const levelConfig = getLevelConfig(activeLevel)
 
   const renderExerciseCard = (ex: Exercise) => (
     <div key={ex.id} className="glass-card p-4 sm:p-6 border border-brand-border flex flex-col md:flex-row gap-6 items-center hover:border-brand-orange/40 transition-colors">
@@ -25,9 +43,9 @@ export default function CatalogoClient() {
             {ex.type === 'time' ? '⏱️ Por Tempo' : '🔄 Por Repetições'}
           </span>
         </div>
-        
+
         <h3 className="font-display text-2xl text-white tracking-wide">{ex.name}</h3>
-        
+
         <div className="flex items-center gap-4 text-sm font-mono text-white/70 bg-white/[0.02] p-3 rounded border border-white/5">
           <div><span className="text-white/40">Séries:</span> <strong className="text-white">{ex.sets}x</strong></div>
           <div className="w-px h-4 bg-white/10" />
@@ -39,9 +57,9 @@ export default function CatalogoClient() {
           <code className="bg-black/60 border border-white/10 px-2.5 py-1 rounded text-brand-orange font-mono select-all text-[13px]">
             {ex.videoId}
           </code>
-          <a 
-            href={`https://www.youtube.com/watch?v=${ex.videoId}`} 
-            target="_blank" 
+          <a
+            href={`https://www.youtube.com/watch?v=${ex.videoId}`}
+            target="_blank"
             rel="noopener noreferrer"
             className="btn-ghost !px-3 !py-1.5 text-[11px] ml-auto flex items-center gap-1.5 hover:text-brand-orange transition-colors"
           >
@@ -79,8 +97,8 @@ export default function CatalogoClient() {
       <header className="border-b border-brand-border sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button 
-              onClick={() => router.push('/dashboard')} 
+            <button
+              onClick={() => router.push('/dashboard')}
               className="text-white/40 hover:text-white text-xs uppercase tracking-[0.15em] transition-colors flex items-center gap-1"
             >
               ← Voltar ao Painel
@@ -97,7 +115,7 @@ export default function CatalogoClient() {
 
       {/* Content */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
-        
+
         {/* Banner de Instruções */}
         <div className="glass-card p-6 sm:p-8 border-l-4 border-l-brand-orange bg-brand-orange/[0.03] mb-10 shadow-lg">
           <div className="flex items-start gap-4">
@@ -109,33 +127,60 @@ export default function CatalogoClient() {
               </p>
               <div className="pt-2 text-xs font-mono text-white/80 bg-black/40 p-3 rounded border border-white/5 leading-relaxed">
                 <span className="text-brand-orange font-bold">COMO EDITAR SEM GASTAR TOKENS COM IA:</span><br/>
-                1. Abra o arquivo <code className="text-brand-orange bg-black/60 px-1.5 py-0.5 rounded">data/workouts.json</code> ou <code className="text-brand-orange bg-black/60 px-1.5 py-0.5 rounded">LISTA_DE_VIDEOS.txt</code> no seu editor de texto.<br/>
-                2. Localize o exercício pelo ID (ex: <code className="text-white">a1_1</code>) ou pelo Nome.<br/>
-                3. Altere o valor de <code className="text-white">"videoId"</code> para o novo código do YouTube (ex: <code className="text-white">edxiJ-s1GA0</code>). O app atualizará instantaneamente sem necessidade de recompilar!
+                1. Abra o arquivo <code className="text-brand-orange bg-black/60 px-1.5 py-0.5 rounded">data/workouts.json</code> no seu editor de texto.<br/>
+                2. Localize o exercício pelo ID (ex: <code className="text-white">s1_1</code>) ou pelo Nome.<br/>
+                3. Altere o valor de <code className="text-white">&quot;videoId&quot;</code> para o novo código do YouTube. O app atualizará instantaneamente!
               </div>
             </div>
           </div>
         </div>
 
-        {/* Tabs de Seleção dos Dias */}
-        <div className="mb-8 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-2 min-w-max">
-            {workouts.map(day => {
-              const isActive = day.dayIndex === activeDayIndex
+        {/* Tabs de Foco */}
+        <div className="mb-6">
+          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Foco do Treino</h3>
+          <div className="flex gap-2">
+            {FOCUSES.map(focus => {
+              const isActive = focus === activeFocus;
               return (
                 <button
-                  key={day.dayIndex}
-                  onClick={() => setActiveDayIndex(day.dayIndex)}
-                  className={`px-4 py-3 rounded-lg font-mono text-xs tracking-wider uppercase transition-all flex flex-col items-start gap-1 border ${
-                    isActive 
-                      ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow' 
+                  key={focus}
+                  onClick={() => setActiveFocus(focus)}
+                  className={`px-4 py-3 rounded-lg font-mono text-xs tracking-wider uppercase transition-all flex items-center gap-2 border ${
+                    isActive
+                      ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
                       : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
                   }`}
                 >
-                  <span className={isActive ? 'text-black/70 text-[10px]' : 'text-white/30 text-[10px]'}>Dia {day.dayIndex}</span>
-                  <span className="font-display text-sm whitespace-nowrap">{day.focus} (Nv {day.level})</span>
+                  <span>{FOCUS_EMOJI[focus]}</span>
+                  <span className="font-display text-sm">{focus}</span>
                 </button>
-              )
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tabs de Nível */}
+        <div className="mb-8">
+          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Nível</h3>
+          <div className="flex gap-2">
+            {LEVELS.map(level => {
+              const config = getLevelConfig(level);
+              const isActive = level === activeLevel;
+              return (
+                <button
+                  key={level}
+                  onClick={() => setActiveLevel(level)}
+                  className={`px-4 py-3 rounded-lg font-mono text-xs tracking-wider uppercase transition-all flex items-center gap-2 border ${
+                    isActive
+                      ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
+                      : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
+                  }`}
+                >
+                  <span>{LEVEL_EMOJI[level]}</span>
+                  <span className="font-display text-sm">{config.label}</span>
+                  <span className={`text-[10px] ${isActive ? 'text-black/60' : 'text-white/30'}`}>~{config.targetMinutes}min</span>
+                </button>
+              );
             })}
           </div>
         </div>
@@ -143,7 +188,7 @@ export default function CatalogoClient() {
         {/* Day Header */}
         <div className="mb-8 pb-6 border-b border-brand-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <span className="section-tag">Auditando Dia {currentDay.dayIndex}</span>
+            <span className="section-tag">Auditando</span>
             <h2 className="font-display text-3xl sm:text-4xl text-gradient-orange">
               {currentDay.title}
             </h2>
@@ -151,7 +196,9 @@ export default function CatalogoClient() {
           <div className="flex gap-4 font-mono text-xs text-white/50 bg-white/[0.02] px-4 py-2 rounded border border-white/5">
             <div>Foco: <strong className="text-white">{currentDay.focus}</strong></div>
             <div>•</div>
-            <div>Nível: <strong className="text-white">{currentDay.level}</strong></div>
+            <div>Nível: <strong className="text-white">{levelConfig.label}</strong></div>
+            <div>•</div>
+            <div>Descanso: <strong className="text-white">{levelConfig.restBetweenSets}s / {levelConfig.restBetweenBlocks}s</strong></div>
           </div>
         </div>
 

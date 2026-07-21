@@ -4,7 +4,15 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { useState, useMemo, useEffect } from 'react';
-import { getWorkoutByDay, buildWorkoutPlaylist, PlaylistItem, ExerciseGroup } from '@/lib/workouts';
+import {
+  getWorkoutByDay,
+  buildWorkoutPlaylist,
+  getLevelConfig,
+  getFocusForDay,
+  PlaylistItem,
+  ExerciseGroup,
+  WorkoutLevel,
+} from '@/lib/workouts';
 import { YouTubeEmbed } from '@/components/YouTubeEmbed';
 import { Timer } from '@/components/Timer';
 import { soundEffects } from '@/lib/audio';
@@ -23,38 +31,38 @@ type Props = {
 
 type Phase = 'overview' | 'playing' | 'finished'
 
+// ─── Level Selector ────────────────────────────────────────
+const LEVEL_OPTIONS: { level: WorkoutLevel; emoji: string; color: string; border: string; bg: string; glow: string }[] = [
+  { level: 1, emoji: '🟢', color: 'text-green-400', border: 'border-green-500/40', bg: 'bg-green-500/10', glow: 'shadow-[0_0_20px_rgba(34,197,94,0.15)]' },
+  { level: 2, emoji: '🟡', color: 'text-yellow-400', border: 'border-yellow-500/40', bg: 'bg-yellow-500/10', glow: 'shadow-[0_0_20px_rgba(234,179,8,0.15)]' },
+  { level: 3, emoji: '🔴', color: 'text-red-400', border: 'border-red-500/40', bg: 'bg-red-500/10', glow: 'shadow-[0_0_20px_rgba(239,68,68,0.15)]' },
+];
+
 // ─── Component ─────────────────────────────────────────────
 export default function DashboardClient({ user, profile }: Props) {
   const supabase = createClient()
   const router = useRouter()
-  
+
   const [phase, setPhase] = useState<Phase>('overview')
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [isFinishing, setIsFinishing] = useState(false)
-
-  // ── Onboarding Redirect ──────────────────────────────────
-  if (!profile || !profile.full_name) {
-    return (
-      <main className="min-h-screen bg-brand-dark flex items-center justify-center p-6 relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-brand-orange/[0.05] blur-[100px] rounded-full pointer-events-none" />
-        <div className="max-w-lg text-center relative z-10">
-          <span className="section-tag opacity-0 animate-fade-up">Bem-vindo</span>
-          <h2 className="font-display text-6xl sm:text-7xl mb-5 leading-[0.9] opacity-0 animate-fade-up-delay">
-            VAMOS<br/><span className="text-gradient-orange">COMEÇAR</span>
-          </h2>
-          <button onClick={() => router.push('/onboarding')} className="btn-orange inline-block opacity-0 animate-fade-up-delay2">
-            Configurar Perfil
-          </button>
-        </div>
-      </main>
-    )
-  }
+  const [selectedLevel, setSelectedLevel] = useState<WorkoutLevel>(2)
 
   // ── Data ─────────────────────────────────────────────────
-  const currentDayIndex = profile.current_day_index || 1
-  const workoutDay = useMemo(() => getWorkoutByDay(currentDayIndex), [currentDayIndex])
-  const playlist = useMemo(() => buildWorkoutPlaylist(workoutDay), [workoutDay])
-  
+  const currentDayIndex = profile?.current_day_index || 1
+  const currentFocus = useMemo(() => getFocusForDay(currentDayIndex), [currentDayIndex])
+  const workoutDay = useMemo(() => getWorkoutByDay(currentDayIndex, selectedLevel), [currentDayIndex, selectedLevel])
+  const playlist = useMemo(() => buildWorkoutPlaylist(workoutDay, selectedLevel), [workoutDay, selectedLevel])
+  const levelConfig = useMemo(() => getLevelConfig(selectedLevel), [selectedLevel])
+
+  const currentItem = playlist[currentStepIndex]
+
+  useEffect(() => {
+    if (phase === 'playing' && currentStepIndex > 0 && currentItem?.type === 'exercise') {
+      soundEffects.playStart();
+    }
+  }, [phase, currentStepIndex, currentItem]);
+
   // ── Logic ────────────────────────────────────────────────
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -63,6 +71,7 @@ export default function DashboardClient({ user, profile }: Props) {
   }
 
   const handleFinishDay = async () => {
+    if (!profile) return
     setIsFinishing(true)
     await supabase.from('cali_workout_logs').insert({
       profile_id: profile.id,
@@ -77,8 +86,6 @@ export default function DashboardClient({ user, profile }: Props) {
     setIsFinishing(false)
     router.refresh()
   }
-
-  const currentItem = playlist[currentStepIndex]
 
   const goNext = () => {
     if (currentItem?.type === 'exercise') {
@@ -105,11 +112,23 @@ export default function DashboardClient({ user, profile }: Props) {
     setCurrentStepIndex(0);
   };
 
-  useEffect(() => {
-    if (phase === 'playing' && currentStepIndex > 0 && currentItem?.type === 'exercise') {
-      soundEffects.playStart();
-    }
-  }, [phase, currentStepIndex, currentItem]);
+  // ── Onboarding Redirect ──────────────────────────────────
+  if (!profile || !profile.full_name) {
+    return (
+      <main className="min-h-screen bg-brand-dark flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-brand-orange/[0.05] blur-[100px] rounded-full pointer-events-none" />
+        <div className="max-w-lg text-center relative z-10">
+          <span className="section-tag opacity-0 animate-fade-up">Bem-vindo</span>
+          <h2 className="font-display text-6xl sm:text-7xl mb-5 leading-[0.9] opacity-0 animate-fade-up-delay">
+            VAMOS<br/><span className="text-gradient-orange">COMEÇAR</span>
+          </h2>
+          <button onClick={() => router.push('/onboarding')} className="btn-orange inline-block opacity-0 animate-fade-up-delay2">
+            Configurar Perfil
+          </button>
+        </div>
+      </main>
+    )
+  }
 
   const calculateEstimatedTime = () => {
     let totalSeconds = 0
@@ -120,18 +139,61 @@ export default function DashboardClient({ user, profile }: Props) {
         if (item.exercise.type === 'time' && item.exercise.durationSeconds) {
           totalSeconds += item.exercise.durationSeconds
         } else {
-          totalSeconds += 45 // 45s por série baseada em reps
+          totalSeconds += 45
         }
       }
     })
     return Math.ceil(totalSeconds / 60)
   }
 
+  // ── Focus Emoji Helper ──────────────────────────────────
+  const focusEmoji = currentFocus === 'Superiores' ? '🏋️' : currentFocus === 'Inferiores' ? '🦵' : '🏃';
+
   // ── Render Helpers ───────────────────────────────────────
+  const renderLevelSelector = () => {
+    return (
+      <div className="mb-8">
+        <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Escolha seu nível de hoje</h3>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {LEVEL_OPTIONS.map(opt => {
+            const config = getLevelConfig(opt.level);
+            const isSelected = selectedLevel === opt.level;
+            return (
+              <button
+                key={opt.level}
+                onClick={() => setSelectedLevel(opt.level)}
+                className={`relative p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 text-left ${
+                  isSelected
+                    ? `${opt.border} ${opt.bg} ${opt.glow} scale-[1.02]`
+                    : 'border-brand-border bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/20'
+                }`}
+              >
+                {isSelected && (
+                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
+                )}
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="text-base">{opt.emoji}</span>
+                  <span className={`font-display text-sm sm:text-base tracking-wide ${isSelected ? opt.color : 'text-white/70'}`}>
+                    {config.label}
+                  </span>
+                </div>
+                <div className={`text-[10px] sm:text-xs font-mono ${isSelected ? 'text-white/60' : 'text-white/30'}`}>
+                  ~{config.targetMinutes} min
+                </div>
+                <p className={`text-[9px] sm:text-[10px] mt-1 leading-tight ${isSelected ? 'text-white/50' : 'text-white/20'}`}>
+                  {config.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const renderOverview = () => {
     const estimatedMinutes = calculateEstimatedTime()
-    
-    // Função auxiliar para renderizar listas de ExerciseGroup[] no overview
+
     const renderGroupList = (groups: ExerciseGroup[]) => {
       return groups.flatMap(g => g).map(ex => (
         <li key={ex.id} className="text-sm text-white/70 flex justify-between">
@@ -140,14 +202,14 @@ export default function DashboardClient({ user, profile }: Props) {
         </li>
       ))
     }
-    
+
     return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
       <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="section-tag">Treino de Hoje</span>
+          <span className="section-tag">{focusEmoji} Treino de Hoje</span>
           <h2 className="font-display text-4xl sm:text-5xl leading-[1.1] text-gradient-orange">
-            {workoutDay.title}
+            {currentFocus}
           </h2>
         </div>
         <div className="flex sm:flex-col gap-6 sm:gap-0 sm:text-right pb-1">
@@ -162,10 +224,14 @@ export default function DashboardClient({ user, profile }: Props) {
         </div>
       </div>
 
+      {renderLevelSelector()}
+
       <div className="glass-card overflow-hidden mb-8">
         <div className="p-4 sm:p-6 bg-white/[0.02] border-b border-brand-border">
-          <h3 className="font-display text-xl tracking-wide mb-1">Resumo do Treino</h3>
-          <p className="text-white/40 text-xs">O que você fará hoje.</p>
+          <h3 className="font-display text-xl tracking-wide mb-1">{workoutDay.title}</h3>
+          <p className="text-white/40 text-xs">
+            Descanso: {levelConfig.restBetweenSets}s entre séries · {levelConfig.restBetweenBlocks}s entre blocos
+          </p>
         </div>
         <div className="p-4 sm:p-6 space-y-6">
           {workoutDay.warmup.length > 0 && (
@@ -189,7 +255,7 @@ export default function DashboardClient({ user, profile }: Props) {
         </div>
       </div>
 
-      <button onClick={startWorkout} 
+      <button onClick={startWorkout}
               className="btn-orange w-full text-center block text-[14px] py-4 shadow-orange-glow">
         INICIAR TREINO →
       </button>
@@ -201,10 +267,10 @@ export default function DashboardClient({ user, profile }: Props) {
     return (
       <div className="flex gap-1 mb-4">
         {playlist.map((item, idx) => (
-          <div 
-            key={idx} 
+          <div
+            key={idx}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
-              idx < currentStepIndex ? 'bg-brand-orange' : 
+              idx < currentStepIndex ? 'bg-brand-orange' :
               idx === currentStepIndex ? 'bg-white' : 'bg-white/10'
             }`}
           />
@@ -224,15 +290,15 @@ export default function DashboardClient({ user, profile }: Props) {
       return (
         <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
           {renderTimelineBars()}
-          
+
           <div className="text-center mt-10 mb-8 flex-1 flex flex-col items-center justify-center">
             <h3 className="text-white/50 uppercase tracking-[0.2em] text-xs font-semibold mb-6">Descanso</h3>
-            
+
             <div className="scale-125 mb-12">
-              <Timer 
+              <Timer
                 key={`rest-${currentStepIndex}`}
-                durationSeconds={currentItem.duration} 
-                onComplete={goNext} 
+                durationSeconds={currentItem.duration}
+                onComplete={goNext}
                 autoStart={true}
               />
             </div>
@@ -263,7 +329,7 @@ export default function DashboardClient({ user, profile }: Props) {
     return (
       <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
         {renderTimelineBars()}
-        
+
         <div className="mb-4 sm:mb-6 flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-brand-orange border border-brand-orange/30 bg-brand-orange/10 px-3 py-1 rounded-full">
             {phaseName}
@@ -285,10 +351,10 @@ export default function DashboardClient({ user, profile }: Props) {
 
         <div className="flex-1 flex flex-col items-center justify-center mb-8">
           {isTimeBased ? (
-            <Timer 
+            <Timer
               key={`ex-${currentStepIndex}`}
-              durationSeconds={currentExercise.durationSeconds!} 
-              onComplete={goNext} 
+              durationSeconds={currentExercise.durationSeconds!}
+              onComplete={goNext}
               autoStart={true}
             />
           ) : (
@@ -319,7 +385,7 @@ export default function DashboardClient({ user, profile }: Props) {
           <path d="M20 6L9 17l-5-5"/>
         </svg>
       </div>
-      
+
       <h2 className="font-display text-5xl sm:text-6xl leading-[0.9] mb-4">
         TREINO <span className="text-gradient-orange">CONCLUÍDO</span>
       </h2>
@@ -327,8 +393,8 @@ export default function DashboardClient({ user, profile }: Props) {
         Excelente trabalho! Seu progresso está sendo contabilizado para o próximo dia.
       </p>
 
-      <button 
-        onClick={handleFinishDay} 
+      <button
+        onClick={handleFinishDay}
         disabled={isFinishing}
         className="btn-orange w-full py-4 text-[13px] shadow-orange-glow"
       >
@@ -349,8 +415,8 @@ export default function DashboardClient({ user, profile }: Props) {
               CALISTENIA<span className="text-brand-orange">369</span>
             </h1>
             <div className="flex items-center gap-4">
-              <button 
-                onClick={() => router.push('/catalogo')} 
+              <button
+                onClick={() => router.push('/catalogo')}
                 className="text-brand-orange/80 hover:text-brand-orange text-xs uppercase tracking-[0.15em] transition-colors border border-brand-orange/20 hover:border-brand-orange/40 bg-brand-orange/5 px-2.5 py-1 rounded font-mono"
               >
                 📋 Catálogo & Vídeos

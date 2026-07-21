@@ -3,51 +3,105 @@ export type ExerciseType = 'reps' | 'time';
 export type Exercise = {
   id: string;
   name: string;
-  videoId: string; // YouTube Video ID
+  videoId: string;
   type: ExerciseType;
   sets: number;
-  repsOrTime: string; // Texto para exibição rápida, ex: '3 RPE' ou '30 SEGS'
-  durationSeconds?: number; // Necessário se type for 'time'
+  repsOrTime: string;
+  durationSeconds?: number;
 };
 
 export type ExerciseGroup = Exercise[];
 
-export type WorkoutDay = {
-  dayIndex: number;
+export type WorkoutFocus = 'Superiores' | 'Inferiores' | 'Cardio';
+export type WorkoutLevel = 1 | 2 | 3;
+
+export type LevelConfig = {
+  label: string;
+  restBetweenSets: number;
+  restBetweenBlocks: number;
+  targetMinutes: number;
+  description: string;
+};
+
+export type WorkoutTemplate = {
   title: string;
-  focus: 'Superiores' | 'Inferiores' | 'Cardio';
-  level: 1 | 2 | 3;
+  focus: WorkoutFocus;
+  level: WorkoutLevel;
+  exercises: ExerciseGroup[];
+};
+
+export type WorkoutDay = {
+  title: string;
+  focus: WorkoutFocus;
+  level: WorkoutLevel;
   warmup: ExerciseGroup[];
   exercises: ExerciseGroup[];
   cooldown: ExerciseGroup[];
 };
 
-export type PlaylistItem = 
+export type PlaylistItem =
   | { type: 'exercise'; exercise: Exercise; currentSet: number; phase: 'warmup' | 'workout' | 'cooldown' }
   | { type: 'rest'; duration: number; nextExerciseName?: string; phase: 'warmup' | 'workout' | 'cooldown' };
 
 import workoutsData from '../data/workouts.json';
 
-const DEFAULT_WARMUP: ExerciseGroup[] = workoutsData.defaultWarmup as ExerciseGroup[];
-const DEFAULT_COOLDOWN: ExerciseGroup[] = workoutsData.defaultCooldown as ExerciseGroup[];
+// ── Level Config ──────────────────────────────────────────
+export const levelConfigs: Record<string, LevelConfig> = workoutsData.levelConfig as Record<string, LevelConfig>;
 
-export const workouts: WorkoutDay[] = workoutsData.days.map((day: any) => ({
-  ...day,
-  warmup: day.warmup === 'default' ? DEFAULT_WARMUP : (day.warmup as ExerciseGroup[]),
-  cooldown: day.cooldown === 'default' ? DEFAULT_COOLDOWN : (day.cooldown as ExerciseGroup[]),
-})) as WorkoutDay[];
-
-export function getWorkoutByDay(dayIndex: number): WorkoutDay {
-  const normalizedIndex = ((dayIndex - 1) % 9 + 9) % 9;
-  return workouts[normalizedIndex];
+export function getLevelConfig(level: WorkoutLevel): LevelConfig {
+  return levelConfigs[String(level)];
 }
 
-export function buildWorkoutPlaylist(day: WorkoutDay): PlaylistItem[] {
+// ── Focus Routing ─────────────────────────────────────────
+const FOCUS_CYCLE: WorkoutFocus[] = ['Superiores', 'Inferiores', 'Cardio'];
+
+export function getFocusForDay(dayIndex: number): WorkoutFocus {
+  const normalized = ((dayIndex - 1) % 3 + 3) % 3;
+  return FOCUS_CYCLE[normalized];
+}
+
+// ── Warmup & Cooldown ─────────────────────────────────────
+const WARMUP_MAP: Record<string, ExerciseGroup[]> = {
+  Superiores: workoutsData.warmups.upper as ExerciseGroup[],
+  Inferiores: workoutsData.warmups.lower as ExerciseGroup[],
+  Cardio: workoutsData.warmups.cardio as ExerciseGroup[],
+};
+
+const COOLDOWN_MAP: Record<string, ExerciseGroup[]> = {
+  Superiores: workoutsData.cooldowns.upper as ExerciseGroup[],
+  Inferiores: workoutsData.cooldowns.lower as ExerciseGroup[],
+  Cardio: workoutsData.cooldowns.cardio as ExerciseGroup[],
+};
+
+// ── Workout Retrieval ─────────────────────────────────────
+const WORKOUTS = workoutsData.workouts as Record<string, Record<string, WorkoutTemplate>>;
+
+export function getWorkoutByFocusAndLevel(focus: WorkoutFocus, level: WorkoutLevel): WorkoutDay {
+  const template = WORKOUTS[focus][String(level)];
+  return {
+    title: template.title,
+    focus: template.focus as WorkoutFocus,
+    level: template.level as WorkoutLevel,
+    warmup: WARMUP_MAP[focus],
+    exercises: template.exercises as ExerciseGroup[],
+    cooldown: COOLDOWN_MAP[focus],
+  };
+}
+
+export function getWorkoutByDay(dayIndex: number, level: WorkoutLevel = 2): WorkoutDay {
+  const focus = getFocusForDay(dayIndex);
+  return getWorkoutByFocusAndLevel(focus, level);
+}
+
+// ── Playlist Builder ──────────────────────────────────────
+export function buildWorkoutPlaylist(day: WorkoutDay, level?: WorkoutLevel): PlaylistItem[] {
   const playlist: PlaylistItem[] = [];
+  const config = getLevelConfig(level ?? day.level);
+  const restSets = config.restBetweenSets;
+  const restBlocks = config.restBetweenBlocks;
 
   const addPhase = (groups: ExerciseGroup[], phase: 'warmup' | 'workout' | 'cooldown') => {
     groups.forEach((group, groupIndex) => {
-      // Encontra o máximo de séries nesse grupo
       const maxSets = Math.max(...group.map(ex => ex.sets));
 
       for (let s = 1; s <= maxSets; s++) {
@@ -60,7 +114,6 @@ export function buildWorkoutPlaylist(day: WorkoutDay): PlaylistItem[] {
               phase
             });
 
-            // Descanso
             const isLastExerciseInSet = (exIndex === group.length - 1);
             const isLastSetInGroup = (s === maxSets);
             const isLastGroupInPhase = (groupIndex === groups.length - 1);
@@ -70,15 +123,13 @@ export function buildWorkoutPlaylist(day: WorkoutDay): PlaylistItem[] {
 
             if (isLastSetInGroup && isLastExerciseInSet) {
               if (!isLastGroupInPhase) {
-                restDuration = 30; // max: entre blocos
+                restDuration = restBlocks;
                 const nextGroup = groups[groupIndex + 1];
                 nextExerciseName = nextGroup[0].name;
               }
             } else {
-              restDuration = 9; // min: entre exercícios do mesmo bloco ou entre séries
-              // Descobre o próximo exercício (pode ser o próximo do grupo, ou volta pro primeiro se for trocar de série)
+              restDuration = restSets;
               if (!isLastExerciseInSet) {
-                // próximo do grupo que ainda tem série
                 for (let i = exIndex + 1; i < group.length; i++) {
                   if (s <= group[i].sets) {
                     nextExerciseName = group[i].name;
@@ -86,7 +137,6 @@ export function buildWorkoutPlaylist(day: WorkoutDay): PlaylistItem[] {
                   }
                 }
               } else {
-                // volta pro primeiro do grupo na próxima série
                 for (let i = 0; i < group.length; i++) {
                   if (s + 1 <= group[i].sets) {
                     nextExerciseName = group[i].name;
