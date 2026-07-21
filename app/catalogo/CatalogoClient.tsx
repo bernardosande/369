@@ -24,7 +24,7 @@ const LEVEL_EMOJI: Record<number, string> = { 1: '🟢', 2: '🟡', 3: '🔴' };
 export default function CatalogoClient() {
   const router = useRouter()
   const [activeFocus, setActiveFocus] = useState<WorkoutFocus>('Superiores')
-  const [activeLevel, setActiveLevel] = useState<WorkoutLevel>(1)
+  const [activeLevel, setActiveLevel] = useState<WorkoutLevel>(2)
 
   const currentDay = getWorkoutByFocusAndLevel(activeFocus, activeLevel)
   const levelConfig = getLevelConfig(activeLevel)
