@@ -9,13 +9,23 @@ import {
   buildWorkoutPlaylist,
   getLevelConfig,
   getFocusForDay,
-  PlaylistItem,
   ExerciseGroup,
   WorkoutLevel,
 } from '@/lib/workouts';
 import { YouTubeEmbed } from '@/components/YouTubeEmbed';
 import { Timer } from '@/components/Timer';
+import { ConsistencyCalendar } from '@/components/ConsistencyCalendar';
 import { soundEffects } from '@/lib/audio';
+import {
+  speak,
+  setVoiceMuted,
+  getVoiceMuted,
+  announceExerciseStart,
+  announceRestStart,
+  announceHalfTime,
+  announceFiveSeconds,
+  announceWorkoutComplete,
+} from '@/lib/speech';
 
 // ─── Types ─────────────────────────────────────────────────
 type Profile = {
@@ -47,6 +57,8 @@ export default function DashboardClient({ user, profile }: Props) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [isFinishing, setIsFinishing] = useState(false)
   const [selectedLevel, setSelectedLevel] = useState<WorkoutLevel>(2)
+  const [isVoiceMutedState, setIsVoiceMutedState] = useState(getVoiceMuted())
+  const [completedDates, setCompletedDates] = useState<string[]>([])
 
   // ── Data ─────────────────────────────────────────────────
   const currentDayIndex = profile?.current_day_index || 1
@@ -57,13 +69,45 @@ export default function DashboardClient({ user, profile }: Props) {
 
   const currentItem = playlist[currentStepIndex]
 
+  // Busca histórico de treinos concluídos no Supabase
   useEffect(() => {
-    if (phase === 'playing' && currentStepIndex > 0 && currentItem?.type === 'exercise') {
-      soundEffects.playStart();
+    if (!profile?.id) return;
+    const fetchLogs = async () => {
+      const { data } = await supabase
+        .from('cali_workout_logs')
+        .select('completed_at')
+        .eq('profile_id', profile.id);
+
+      if (data) {
+        setCompletedDates(data.map(d => d.completed_at));
+      }
+    };
+    fetchLogs();
+  }, [profile?.id, supabase, phase]);
+
+  // Anúncios em áudio e som quando o passo do treino muda
+  useEffect(() => {
+    if (phase === 'playing' && currentItem) {
+      if (currentItem.type === 'exercise') {
+        soundEffects.playStart();
+        announceExerciseStart(
+          currentItem.exercise.name,
+          currentItem.currentSet,
+          currentItem.exercise.sets
+        );
+      } else if (currentItem.type === 'rest') {
+        announceRestStart(currentItem.duration, currentItem.nextExerciseName);
+      }
     }
   }, [phase, currentStepIndex, currentItem]);
 
   // ── Logic ────────────────────────────────────────────────
+  const handleToggleVoice = () => {
+    const nextMuted = !isVoiceMutedState;
+    setVoiceMuted(nextMuted);
+    setIsVoiceMutedState(nextMuted);
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     router.push('/login')
@@ -94,6 +138,7 @@ export default function DashboardClient({ user, profile }: Props) {
     if (currentStepIndex < playlist.length - 1) {
       setCurrentStepIndex(prev => prev + 1);
     } else {
+      announceWorkoutComplete();
       setPhase('finished');
     }
   };
@@ -161,6 +206,7 @@ export default function DashboardClient({ user, profile }: Props) {
             return (
               <button
                 key={opt.level}
+                type="button"
                 onClick={() => setSelectedLevel(opt.level)}
                 className={`relative p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 text-left ${
                   isSelected
@@ -223,6 +269,15 @@ export default function DashboardClient({ user, profile }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Calendário de Consistência & Streak */}
+      <ConsistencyCalendar
+        completedDates={completedDates}
+        profileName={profile.full_name || 'Aluno'}
+        currentDayIndex={currentDayIndex}
+        currentFocus={currentFocus}
+        selectedLevelName={levelConfig.label}
+      />
 
       {renderLevelSelector()}
 
@@ -294,12 +349,13 @@ export default function DashboardClient({ user, profile }: Props) {
           <div className="text-center mt-10 mb-8 flex-1 flex flex-col items-center justify-center">
             <h3 className="text-white/50 uppercase tracking-[0.2em] text-xs font-semibold mb-6">Descanso</h3>
 
-            <div className="scale-125 mb-12">
+            <div className="scale-125 mb-8">
               <Timer
                 key={`rest-${currentStepIndex}`}
                 durationSeconds={currentItem.duration}
                 onComplete={goNext}
                 autoStart={true}
+                showAdjustButtons={true}
               />
             </div>
 
@@ -355,6 +411,8 @@ export default function DashboardClient({ user, profile }: Props) {
               key={`ex-${currentStepIndex}`}
               durationSeconds={currentExercise.durationSeconds!}
               onComplete={goNext}
+              onHalfTime={announceHalfTime}
+              onFiveSeconds={announceFiveSeconds}
               autoStart={true}
             />
           ) : (
@@ -379,26 +437,38 @@ export default function DashboardClient({ user, profile }: Props) {
   }
 
   const renderFinished = () => (
-    <div className="max-w-md mx-auto px-6 py-20 relative z-10 text-center animate-fade-in flex flex-col items-center justify-center min-h-[80vh]">
-      <div className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-8 shadow-[0_0_40px_rgba(34,197,94,0.2)]">
+    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12 relative z-10 text-center animate-fade-in flex flex-col items-center justify-center min-h-[85vh]">
+      <div className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(34,197,94,0.2)]">
         <svg className="w-10 h-10 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 6L9 17l-5-5"/>
         </svg>
       </div>
 
-      <h2 className="font-display text-5xl sm:text-6xl leading-[0.9] mb-4">
+      <h2 className="font-display text-5xl sm:text-6xl leading-[0.9] mb-3">
         TREINO <span className="text-gradient-orange">CONCLUÍDO</span>
       </h2>
-      <p className="text-white/40 mb-12 text-sm max-w-xs mx-auto">
-        Excelente trabalho! Seu progresso está sendo contabilizado para o próximo dia.
+      <p className="text-white/40 mb-8 text-sm max-w-xs mx-auto">
+        Excelente trabalho! Seu progresso foi contabilizado com sucesso.
       </p>
+
+      {/* Calendário & Modal de Compartilhamento automático no término */}
+      <div className="w-full mb-8">
+        <ConsistencyCalendar
+          completedDates={[...completedDates, new Date().toISOString()]}
+          profileName={profile.full_name || 'Aluno'}
+          currentDayIndex={currentDayIndex}
+          currentFocus={currentFocus}
+          selectedLevelName={levelConfig.label}
+          autoOpenShareModal={true}
+        />
+      </div>
 
       <button
         onClick={handleFinishDay}
         disabled={isFinishing}
         className="btn-orange w-full py-4 text-[13px] shadow-orange-glow"
       >
-        {isFinishing ? 'Salvando...' : 'SALVAR E FINALIZAR DIA'}
+        {isFinishing ? 'Salvando...' : 'SALVAR E RETORNAR AO PAINEL'}
       </button>
     </div>
   )
@@ -414,12 +484,27 @@ export default function DashboardClient({ user, profile }: Props) {
             <h1 className="brand-logo text-xl">
               CALISTENIA<span className="text-brand-orange">369</span>
             </h1>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <button
+                type="button"
+                onClick={handleToggleVoice}
+                className={`text-xs font-mono px-2.5 py-1 rounded border transition-colors flex items-center gap-1.5 ${
+                  !isVoiceMutedState
+                    ? 'border-brand-orange/30 bg-brand-orange/10 text-brand-orange'
+                    : 'border-white/10 bg-white/5 text-white/40'
+                }`}
+                title={!isVoiceMutedState ? 'Voz do treino ativada' : 'Voz do treino mutada'}
+              >
+                <span>{!isVoiceMutedState ? '🔊' : '🔇'}</span>
+                <span className="hidden sm:inline">{!isVoiceMutedState ? 'Voz On' : 'Voz Off'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => router.push('/catalogo')}
                 className="text-brand-orange/80 hover:text-brand-orange text-xs uppercase tracking-[0.15em] transition-colors border border-brand-orange/20 hover:border-brand-orange/40 bg-brand-orange/5 px-2.5 py-1 rounded font-mono"
               >
-                📋 Catálogo & Vídeos
+                📋 Catálogo
               </button>
               <span className="text-white/30 text-xs hidden sm:block">{profile.full_name}</span>
               <button onClick={handleLogout} className="text-white/25 text-[11px] hover:text-white/60 transition-colors uppercase tracking-[0.15em] ml-1">Sair</button>
