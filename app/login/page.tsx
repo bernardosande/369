@@ -22,7 +22,13 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setMessage({ type: 'error', text: 'E-mail ou senha inválidos.' })
+      const text =
+        error.code === 'invalid_credentials'
+          ? 'E-mail ou senha inválidos.'
+          : error.code === 'email_not_confirmed'
+            ? 'Confirme seu e-mail antes de entrar. O link está na sua caixa de entrada.'
+            : 'Não foi possível conectar ao servidor. Tente de novo em alguns minutos.'
+      setMessage({ type: 'error', text })
     } else {
       router.push('/dashboard')
       router.refresh()
