@@ -12,7 +12,7 @@ import {
   WorkoutFocus,
   WorkoutLevel,
 } from '@/lib/workouts'
-import { YouTubeEmbed } from '@/components/YouTubeEmbed'
+import { ExerciseDemonstration } from '@/components/ExerciseDemonstration'
 
 const FOCUSES: WorkoutFocus[] = ['Superiores', 'Inferiores', 'Cardio'];
 const LEVELS: WorkoutLevel[] = [1, 2, 3];
@@ -34,7 +34,7 @@ export default function CatalogoClient() {
   const renderExerciseCard = (ex: Exercise) => (
     <div key={ex.id} className="glass-card p-4 sm:p-6 border border-brand-border flex flex-col md:flex-row gap-6 items-center hover:border-brand-orange/40 transition-colors">
       <div className="w-full md:w-80 shrink-0">
-        <YouTubeEmbed videoId={ex.videoId} />
+        <ExerciseDemonstration exercise={ex} />
       </div>
       <div className="flex-1 w-full space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">

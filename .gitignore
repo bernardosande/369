@@ -4,3 +4,6 @@ out/
 build/
 .env*.local
 tsconfig.tsbuildinfo
+
+# Material de terceiros (frames e clipes do curso, modelos .glb): não vai para o repositório público
+Catalogo Cademi/

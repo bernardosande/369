@@ -2,38 +2,37 @@
 
 import { useState } from 'react'
 import type { Exercise } from '@/lib/workouts'
+import { ExerciseAnimation, type Animation3D } from './ExerciseAnimation'
 import { YouTubeEmbed } from './YouTubeEmbed'
 
-const CADEMI_CLIPS: Record<string, string> = {
-  s2_5: 'prancha-lateral.mp4',
-  s2_6: 'prancha-lateral.mp4',
-  s3_5: 'prancha-lateral.mp4',
-  s3_6: 'prancha-lateral.mp4',
+const HIGH_PLANK: Animation3D = { sheet: 'high', hold: true, pace: 20 }
+const FOREARM_PLANK: Animation3D = { sheet: 'fore', hold: true, pace: 15 }
+const KNEE_PLANK: Animation3D = { sheet: 'kneeplank', hold: true, pace: 15 }
+const SIDE_PLANK: Animation3D = { sheet: 'side', hold: true, pace: 15 }
+const CLIMBER: Animation3D = { sheet: 'climber', hold: false, pace: 1.4 }
+const HEEL_TOUCH: Animation3D = { sheet: 'heels', hold: false, pace: 3 }
+
+// Exercícios com animação 3D própria. Os demais continuam no vídeo do YouTube.
+const ANIMATIONS: Record<string, Animation3D> = {
+  s1_3: KNEE_PLANK,
+  s2_3: HIGH_PLANK,
+  s3_3: HIGH_PLANK,
+  s2_4: FOREARM_PLANK,
+  s3_4: FOREARM_PLANK,
+  s2_5: SIDE_PLANK,
+  s3_5: SIDE_PLANK,
+  s2_6: { ...SIDE_PLANK, mirror: true },
+  s3_6: { ...SIDE_PLANK, mirror: true },
+  c2_2: CLIMBER,
+  c3_2: CLIMBER,
+  c1_5: HEEL_TOUCH,
 }
 
 export function ExerciseDemonstration({ exercise }: { exercise: Exercise }) {
   const [failed, setFailed] = useState(false)
-  const base = process.env.NEXT_PUBLIC_369_DEMO_BASE_URL?.trim()
-  const clip = CADEMI_CLIPS[exercise.id]
+  const animation = ANIMATIONS[exercise.id]
 
-  if (!base || !clip || failed) return <YouTubeEmbed videoId={exercise.videoId} />
+  if (!animation || failed) return <YouTubeEmbed videoId={exercise.videoId} />
 
-  return (
-    <figure>
-      <video
-        className="aspect-video w-full rounded-xl bg-black object-contain"
-        aria-label={`Demonstração de ${exercise.name}`}
-        controls
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        src={`${base.replace(/\/$/, '')}/${clip}`}
-        onError={() => setFailed(true)}
-      />
-      <figcaption className="mt-[6px] text-[12px] leading-[18px] text-white/65">
-        Demonstração de Fernando Cantarelli
-      </figcaption>
-    </figure>
-  )
+  return <ExerciseAnimation animation={animation} name={exercise.name} onError={() => setFailed(true)} />
 }
