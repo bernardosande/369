@@ -25,7 +25,8 @@ const config: Config = {
       fontFamily: {
         display: ['var(--font-tanker)', 'sans-serif'],
         logo:    ['var(--font-oswald)', 'sans-serif'],
-        body:    ['var(--font-inter)',  'sans-serif'],
+        body:    ['var(--font-spline)', 'sans-serif'],
+        mono:    ['var(--font-spline-mono)', 'monospace'],
       },
       backgroundImage: {
         'orange-glow':  'radial-gradient(circle at center, rgba(255,72,0,0.12) 0%, transparent 70%)',

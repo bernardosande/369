@@ -92,17 +92,35 @@ export function ExerciseAnimation({
   }, [animation])
 
   return (
-    <figure>
+    <figure className="relative overflow-hidden rounded-[18px] bg-brand-gray">
       <canvas
         ref={canvasRef}
         width={576}
         height={324}
         role="img"
         aria-label={`Animação 3D: ${name}`}
-        className="aspect-video w-full rounded-xl bg-brand-surface"
+        className="block aspect-video w-full"
         style={animation.mirror ? { transform: 'scaleX(-1)' } : undefined}
       />
-      <figcaption className="mt-[6px] text-[12px] leading-[18px] text-white/65">Animação 3D</figcaption>
+      <figcaption className="t-rotulo absolute bottom-[12px] left-[12px] rounded-[6px] bg-brand-dark px-[9px] py-[3px]">
+        Animação 3D
+      </figcaption>
     </figure>
+  )
+}
+
+// Quadro parado da animação (quadro 48, o meio do movimento), para miniaturas
+export function AnimationFrame({ animation, className = '' }: { animation: Animation3D; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`block bg-brand-gray bg-no-repeat ${className}`}
+      style={{
+        backgroundImage: `url(/3d/${animation.sheet}-${Math.floor(48 / PER_SHEET)}.webp)`,
+        backgroundSize: `${COLUMNS * 100}% ${(PER_SHEET / COLUMNS) * 100}%`,
+        backgroundPosition: '0% 0%',
+        transform: animation.mirror ? 'scaleX(-1)' : undefined,
+      }}
+    />
   )
 }

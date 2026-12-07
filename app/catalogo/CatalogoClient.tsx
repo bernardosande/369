@@ -4,216 +4,163 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   getWorkoutByFocusAndLevel,
-  buildWorkoutPlaylist,
-  getEstimatedWorkoutMinutes,
   getLevelConfig,
   Exercise,
   ExerciseGroup,
   WorkoutFocus,
   WorkoutLevel,
 } from '@/lib/workouts'
-import { ExerciseDemonstration } from '@/components/ExerciseDemonstration'
+import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration'
+import { AnimationFrame } from '@/components/ExerciseAnimation'
+import { IconButton, Logo } from '@/components/ui'
+import { listVolume } from '@/lib/volume'
 
 const FOCUSES: WorkoutFocus[] = ['Superiores', 'Inferiores', 'Cardio'];
 const LEVELS: WorkoutLevel[] = [1, 2, 3];
-const FOCUS_EMOJI: Record<WorkoutFocus, string> = {
-  Superiores: '🏋️',
-  Inferiores: '🦵',
-  Cardio: '🏃',
-};
-const LEVEL_EMOJI: Record<number, string> = { 1: '🟢', 2: '🟡', 3: '🔴' };
+
+function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`t-rotulo rounded-[6px] border px-[9px] py-[9px] transition-colors lg:px-[15px] ${
+        active ? 'border-brand-orange bg-brand-orange text-white' : 'border-brand-border bg-brand-gray text-white/70 hover:border-brand-border2'
+      }`}
+    >
+      {label}
+    </button>
+  )
+}
 
 export default function CatalogoClient() {
   const router = useRouter()
   const [activeFocus, setActiveFocus] = useState<WorkoutFocus>('Superiores')
   const [activeLevel, setActiveLevel] = useState<WorkoutLevel>(2)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const currentDay = getWorkoutByFocusAndLevel(activeFocus, activeLevel)
   const levelConfig = getLevelConfig(activeLevel)
+  const sections: { title: string; groups: ExerciseGroup[] }[] = [
+    { title: 'Alongamento', groups: currentDay.warmup },
+    { title: 'Treino principal', groups: currentDay.exercises },
+    { title: 'Desalongamento', groups: currentDay.cooldown },
+  ].filter(section => section.groups.length > 0)
+  const allExercises = sections.flatMap(section => section.groups.flat())
+  const with3D = allExercises.filter(ex => getAnimation(ex.id)).length
 
-  const renderExerciseCard = (ex: Exercise) => (
-    <div key={ex.id} className="glass-card p-4 sm:p-6 border border-brand-border flex flex-col md:flex-row gap-6 items-center hover:border-brand-orange/40 transition-colors">
-      <div className="w-full md:w-80 shrink-0">
-        <ExerciseDemonstration exercise={ex} />
-      </div>
-      <div className="flex-1 w-full space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-[12px]/[18px] font-mono text-brand-orange bg-brand-orange/10 px-2.5 py-1 rounded tracking-wider uppercase">
-            ID: {ex.id}
-          </span>
-          <span className="text-[12px]/[18px] text-white/50 font-mono uppercase bg-white/5 px-2.5 py-1 rounded">
-            {ex.type === 'time' ? '⏱️ Por Tempo' : '🔄 Por Repetições'}
-          </span>
-        </div>
-
-        <h3 className="font-display text-[24px]/[33px] text-white tracking-wide">{ex.name}</h3>
-
-        <div className="flex items-center gap-4 text-[15px]/[21px] font-mono text-white/70 bg-white/[0.02] p-3 rounded border border-white/5">
-          <div><span className="text-white/40">Séries:</span> <strong className="text-white">{ex.sets}x</strong></div>
-          <div className="w-px h-4 bg-white/10" />
-          <div><span className="text-white/40">Volume/Meta:</span> <strong className="text-brand-orange">{ex.repsOrTime}</strong></div>
-        </div>
-
-        <div className="pt-2 flex flex-wrap gap-3 items-center text-[12px]/[18px] border-t border-white/5">
-          <span className="text-white/40 font-mono">YouTube Video ID:</span>
-          <code className="bg-black/60 border border-white/10 px-2.5 py-1 rounded text-brand-orange font-mono select-all text-[15px]/[21px]">
-            {ex.videoId}
-          </code>
-          <a
-            href={`https://www.youtube.com/watch?v=${ex.videoId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost !px-3 !py-1.5 text-[12px]/[18px] ml-auto flex items-center gap-1.5 hover:text-brand-orange transition-colors"
-          >
-            <span>Assistir no YouTube</span>
-            <span>↗</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  )
-
-  const renderGroupSection = (title: string, groups: ExerciseGroup[]) => {
-    if (groups.length === 0) return null
-    const allExercises = groups.flatMap(g => g)
+  const renderExercise = (ex: Exercise) => {
+    const animation = getAnimation(ex.id)
+    const isOpen = openId === ex.id
     return (
-      <div className="space-y-4 mb-10">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-brand-orange" />
-          <h3 className="font-display text-[18px]/[27px] sm:text-[21px]/[27px] uppercase tracking-widest text-white/90">{title}</h3>
-          <span className="text-[12px]/[18px] font-mono text-white/40">({allExercises.length} exercícios)</span>
-        </div>
-        <div className="space-y-4">
-          {allExercises.map(ex => renderExerciseCard(ex))}
-        </div>
-      </div>
+      <li key={ex.id} className={`overflow-hidden rounded-[18px] border bg-brand-gray ${isOpen ? 'border-brand-border2 lg:col-span-full' : 'border-brand-border'}`}>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setOpenId(isOpen ? null : ex.id)}
+          className="flex w-full items-center gap-[15px] p-[12px] text-left lg:flex-col lg:items-stretch lg:gap-0 lg:p-0"
+        >
+          {isOpen ? null : animation ? (
+            <AnimationFrame animation={animation} className="h-[54px] w-[96px] shrink-0 rounded-[9px] lg:aspect-video lg:h-auto lg:w-full lg:rounded-none" />
+          ) : (
+            <span className="t-rotulo flex h-[54px] w-[96px] shrink-0 items-center justify-center rounded-[9px] bg-brand-surface text-white/50 lg:aspect-video lg:h-auto lg:w-full lg:rounded-none">
+              YouTube
+            </span>
+          )}
+          <span className="flex min-w-0 flex-1 flex-col gap-[6px] lg:gap-[12px] lg:px-[18px] lg:pb-[24px] lg:pt-[18px]">
+            <span className="t-destaque lg:t-subtitulo">{ex.name}</span>
+            <span className="flex flex-wrap items-center gap-[9px] lg:justify-between">
+              <span className="t-valor text-white/70">{listVolume(ex)}</span>
+              <span
+                className={`t-rotulo rounded-[6px] border px-[9px] py-[3px] ${
+                  animation ? 'border-brand-orange/30 bg-brand-orange/[0.12] text-brand-orange' : 'border-brand-border text-white/50'
+                }`}
+              >
+                {animation ? (animation.mirror ? '3D · espelhado' : '3D') : 'YouTube'}
+              </span>
+            </span>
+          </span>
+        </button>
+
+        {isOpen && (
+          <div className="flex flex-col gap-[18px] border-t border-brand-border p-[12px] lg:grid lg:grid-cols-[576px_1fr] lg:items-start lg:gap-[36px] lg:p-[24px]">
+            <ExerciseDemonstration key={ex.id} exercise={ex} />
+            <dl className="flex flex-col gap-[12px]">
+              {[
+                ['ID', ex.id],
+                ['Tipo', ex.type === 'time' ? 'Por tempo' : 'Por repetições'],
+                ['Volume', `${ex.sets} × ${ex.repsOrTime}`],
+                ['Vídeo do YouTube', ex.videoId],
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-[12px] border-b border-brand-border pb-[12px]">
+                  <dt className="t-rotulo text-white/50">{label}</dt>
+                  <dd className="t-valor select-all normal-case">{value}</dd>
+                </div>
+              ))}
+              <a
+                href={`https://www.youtube.com/watch?v=${ex.videoId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost w-full"
+              >
+                Assistir no YouTube
+              </a>
+              <p className="t-corpo text-white/50">
+                Para trocar o vídeo, edite o videoId deste exercício em data/workouts.json.
+              </p>
+            </dl>
+          </div>
+        )}
+      </li>
     )
   }
 
   return (
-    <main className="min-h-screen bg-brand-dark relative pb-20">
-      <div className="fixed inset-0 bg-grid-pattern bg-grid opacity-20 pointer-events-none" />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-orange/[0.03] blur-[150px] rounded-full pointer-events-none" />
+    <div className="min-h-[100dvh]">
+      <div className="lg:border-b lg:border-brand-border">
+        <header className="page flex items-center justify-between pt-[18px] lg:pt-0">
+          <IconButton icon="voltar" label="Voltar ao painel" onClick={() => router.push('/dashboard')} />
+          <Logo />
+          <span className="t-rotulo rounded-[6px] border border-brand-orange/30 bg-brand-orange/[0.12] px-[9px] py-[3px] text-brand-orange">Admin</span>
+        </header>
+      </div>
 
-      {/* Header */}
-      <header className="border-b border-brand-border sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="text-white/40 hover:text-white text-[12px]/[18px] uppercase tracking-[0.15em] transition-colors flex items-center gap-1"
-            >
-              ← Voltar ao Painel
-            </button>
+      <main className="page flex flex-col gap-[24px] pb-[48px] pt-[24px] lg:gap-[36px] lg:pb-[96px] lg:pt-[60px]">
+        <div className="flex flex-col gap-[24px] lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-[6px]">
+            <span className="t-rotulo text-brand-orange">{activeFocus} · {levelConfig.label}</span>
+            <h1 className="t-titulo lg:t-hero lg:uppercase">Catálogo</h1>
           </div>
-          <h1 className="brand-logo text-[18px]/[27px] sm:text-[21px]/[27px]">
-            CALISTENIA<span className="text-brand-orange">369</span> <span className="text-[12px]/[18px] text-white/40 font-mono font-normal ml-2">/ CATÁLOGO DE VÍDEOS</span>
-          </h1>
-          <div className="w-24 text-right hidden sm:block">
-            <span className="text-[12px]/[18px] font-mono text-brand-orange bg-brand-orange/10 px-2 py-1 rounded">ADMIN MODE</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
-
-        {/* Banner de Instruções */}
-        <div className="glass-card p-6 sm:p-8 border-l-4 border-l-brand-orange bg-brand-orange/[0.03] mb-10 shadow-lg">
-          <div className="flex items-start gap-4">
-            <div className="text-[24px]/[33px] mt-0.5">⚙️</div>
-            <div className="space-y-2">
-              <h2 className="font-display text-[21px]/[27px] text-white tracking-wide">Registro & Auditoria Geral de Treinos</h2>
-              <p className="text-[15px]/[24px] text-white/70 max-w-3xl">
-                Aqui você pode auditar e gerenciar todos os treinos em um único ambiente, verificando a execução e se algum vídeo está incorreto.
-              </p>
-              <div className="pt-2 text-[12px]/[18px] font-mono text-white/80 bg-black/40 p-3 rounded border border-white/5">
-                <span className="text-brand-orange font-bold">COMO EDITAR SEM GASTAR TOKENS COM IA:</span><br/>
-                1. Abra o arquivo <code className="text-brand-orange bg-black/60 px-1.5 py-0.5 rounded">data/workouts.json</code> no seu editor de texto.<br/>
-                2. Localize o exercício pelo ID (ex: <code className="text-white">s1_1</code>) ou pelo Nome.<br/>
-                3. Altere o valor de <code className="text-white">&quot;videoId&quot;</code> para o novo código do YouTube. O app atualizará instantaneamente!
-              </div>
+          <div className="flex flex-col gap-[12px] lg:items-end">
+            <div className="flex justify-between gap-[9px] lg:justify-end">
+              {FOCUSES.map(focus => (
+                <Chip key={focus} label={focus} active={focus === activeFocus} onClick={() => { setActiveFocus(focus); setOpenId(null) }} />
+              ))}
+            </div>
+            <div className="flex justify-between gap-[9px] lg:justify-end">
+              {LEVELS.map(level => (
+                <Chip key={level} label={getLevelConfig(level).label} active={level === activeLevel} onClick={() => { setActiveLevel(level); setOpenId(null) }} />
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Tabs de Foco */}
-        <div className="mb-6">
-          <h3 className="text-[12px]/[18px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Foco do Treino</h3>
-          <div className="flex gap-2">
-            {FOCUSES.map(focus => {
-              const isActive = focus === activeFocus;
-              return (
-                <button
-                  key={focus}
-                  onClick={() => setActiveFocus(focus)}
-                  className={`px-4 py-3 rounded-lg font-mono text-[12px]/[18px] tracking-wider uppercase transition-all flex items-center gap-2 border ${
-                    isActive
-                      ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
-                      : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
-                  }`}
-                >
-                  <span>{FOCUS_EMOJI[focus]}</span>
-                  <span className="font-display text-[15px]/[21px]">{focus}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <p className="t-rotulo text-white/50">
+          {allExercises.length} exercícios · {with3D} com animação 3D · descanso de {levelConfig.restBetweenSets} s e {levelConfig.restBetweenBlocks} s
+        </p>
 
-        {/* Tabs de Nível */}
-        <div className="mb-8">
-          <h3 className="text-[12px]/[18px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Nível</h3>
-          <div className="flex gap-2">
-            {LEVELS.map(level => {
-              const config = getLevelConfig(level);
-              const isActive = level === activeLevel;
-              return (
-                <button
-                  key={level}
-                  onClick={() => setActiveLevel(level)}
-                  className={`px-4 py-3 rounded-lg font-mono text-[12px]/[18px] tracking-wider uppercase transition-all flex items-center gap-2 border ${
-                    isActive
-                      ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
-                      : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
-                  }`}
-                >
-                  <span>{LEVEL_EMOJI[level]}</span>
-                  <span className="font-display text-[15px]/[21px]">{config.label}</span>
-                  <span className={`text-[12px] leading-[15px] ${isActive ? 'text-black/60' : 'text-white/60'}`}>
-                    ~{getEstimatedWorkoutMinutes(buildWorkoutPlaylist(getWorkoutByFocusAndLevel(activeFocus, level)))} min
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Day Header */}
-        <div className="mb-8 pb-6 border-b border-brand-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="section-tag">Auditando</span>
-            <h2 className="font-display text-[30px]/[36px] sm:text-[36px]/[42px] text-gradient-orange">
-              {currentDay.title}
-            </h2>
-          </div>
-          <div className="flex gap-4 font-mono text-[12px]/[18px] text-white/50 bg-white/[0.02] px-4 py-2 rounded border border-white/5">
-            <div>Foco: <strong className="text-white">{currentDay.focus}</strong></div>
-            <div>•</div>
-            <div>Nível: <strong className="text-white">{levelConfig.label}</strong></div>
-            <div>•</div>
-            <div>Descanso: <strong className="text-white">{levelConfig.restBetweenSets}s / {levelConfig.restBetweenBlocks}s</strong></div>
-          </div>
-        </div>
-
-        {/* Exercises Lists */}
-        <div>
-          {renderGroupSection('🔥 Aquecimento Inicial', currentDay.warmup)}
-          {renderGroupSection('🏋️ Treino Principal', currentDay.exercises)}
-          {renderGroupSection('🧘 Desalongamento / Resfriamento', currentDay.cooldown)}
-        </div>
-
-      </div>
-    </main>
+        {sections.map(section => (
+          <section key={section.title} className="flex flex-col gap-[12px]">
+            <div className="t-rotulo flex justify-between">
+              <span className="text-brand-orange">{section.title}</span>
+              <span className="text-white/50">{section.groups.flat().length}</span>
+            </div>
+            <ul className="flex flex-col gap-[12px] lg:grid lg:grid-cols-3 lg:gap-[24px]">
+              {section.groups.flat().map(renderExercise)}
+            </ul>
+          </section>
+        ))}
+      </main>
+    </div>
   )
 }

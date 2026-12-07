@@ -28,11 +28,15 @@ const ANIMATIONS: Record<string, Animation3D> = {
   c1_5: HEEL_TOUCH,
 }
 
+export function getAnimation(exerciseId: string): Animation3D | undefined {
+  return ANIMATIONS[exerciseId]
+}
+
 export function ExerciseDemonstration({ exercise }: { exercise: Exercise }) {
   const [failed, setFailed] = useState(false)
   const animation = ANIMATIONS[exercise.id]
 
-  if (!animation || failed) return <YouTubeEmbed videoId={exercise.videoId} />
+  if (!animation || failed) return <YouTubeEmbed videoId={exercise.videoId} title={exercise.name} />
 
   return <ExerciseAnimation animation={animation} name={exercise.name} onError={() => setFailed(true)} />
 }

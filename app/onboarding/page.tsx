@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { Glow, Notice } from '@/components/ui'
 
 export default function OnboardingPage() {
   const [fullName, setFullName] = useState('')
@@ -13,7 +14,7 @@ export default function OnboardingPage() {
 
   async function handleSubmit() {
     if (!fullName.trim()) {
-      setError('Por favor, informe seu nome.')
+      setError('Escreva um nome ou apelido para continuar.')
       return
     }
 
@@ -30,7 +31,7 @@ export default function OnboardingPage() {
 
     if (dbError) {
       console.error(dbError)
-      setError(`Erro do banco: ${dbError.message || JSON.stringify(dbError)}`)
+      setError('Não foi possível salvar o nome. Tente de novo em alguns minutos.')
       setLoading(false)
       return
     }
@@ -40,52 +41,40 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-brand-dark flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Ambient */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[350px] bg-brand-orange/[0.05] blur-[100px] rounded-full pointer-events-none" />
-      <div className="absolute inset-0 bg-grid-pattern bg-grid opacity-25 pointer-events-none" />
+    <main className="relative flex min-h-[100dvh] flex-col overflow-hidden px-[18px] pb-[36px] pt-[48px] lg:items-center lg:justify-center">
+      <Glow className="-top-[120px] left-1/2 h-[180px] w-[360px] -translate-x-1/2 lg:-top-[180px] lg:h-[300px] lg:w-[600px]" />
 
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-10 animate-fade-up">
-          <h1 className="brand-logo text-2xl mb-4">
-            CALISTENIA <span className="text-brand-orange">369</span>
-          </h1>
-          <p className="text-white/40 text-sm">
-            Bem-vindo ao seu diário de progressão de treinos.
+      <form
+        onSubmit={e => { e.preventDefault(); void handleSubmit() }}
+        className="relative mx-auto flex w-full max-w-[480px] flex-col gap-[24px]"
+      >
+        <div className="flex flex-col gap-[12px]">
+          <span className="t-rotulo text-brand-orange">Bem-vindo ao 369</span>
+          <h1 className="t-titulo">Como prefere ser chamado?</h1>
+          <p className="t-corpo text-white/70">
+            Usamos o nome no painel e no cartão que você compartilha depois de cada treino.
           </p>
         </div>
 
-        <div className="glass-card p-8 sm:p-10 animate-fade-up-delay">
-          <div className="space-y-5">
-            <div>
-              <label className="label-field">Como prefere ser chamado?</label>
-              <input 
-                className="input-dark" 
-                value={fullName}
-                onChange={e => setFullName(e.target.value)} 
-                placeholder="Seu nome ou apelido" 
-                onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-              />
-            </div>
-          </div>
-
-          {error && (
-            <p className="text-red-400 text-sm bg-red-500/5 border border-red-500/20 rounded px-4 py-3 mt-5">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-8 pt-6 border-t border-brand-border">
-            <button 
-              onClick={handleSubmit} 
-              className="btn-orange w-full text-[12px] py-3.5" 
-              disabled={loading}
-            >
-              {loading ? 'Entrando...' : 'Começar a Treinar →'}
-            </button>
-          </div>
+        <div>
+          <label className="label-field" htmlFor="full-name">Nome ou apelido</label>
+          <input
+            id="full-name"
+            className="input-dark"
+            value={fullName}
+            onChange={e => setFullName(e.target.value)}
+            placeholder="Seu nome ou apelido"
+            autoComplete="nickname"
+            aria-invalid={!!error}
+          />
         </div>
-      </div>
+
+        {error && <Notice tone="error">{error}</Notice>}
+
+        <button type="submit" className="btn-orange w-full" disabled={loading}>
+          {loading ? 'Salvando…' : 'Começar a treinar'}
+        </button>
+      </form>
     </main>
   )
 }

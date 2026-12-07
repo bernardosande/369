@@ -1,10 +1,18 @@
 import type { Metadata } from 'next'
-import { Inter, Oswald } from 'next/font/google'
+import { Oswald, Spline_Sans, Spline_Sans_Mono } from 'next/font/google'
 import './globals.css'
 
-const inter = Inter({
+const splineSans = Spline_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-spline',
+  weight: ['400', '600'],
+  display: 'swap',
+})
+
+const splineMono = Spline_Sans_Mono({
+  subsets: ['latin'],
+  variable: '--font-spline-mono',
+  weight: ['500'],
   display: 'swap',
 })
 
@@ -26,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${oswald.variable}`}>
+    <html lang="pt-BR" className={`${splineSans.variable} ${splineMono.variable} ${oswald.variable}`}>
       <head>
         <link
           href="https://api.fontshare.com/v2/css?f[]=tanker@400&display=swap"

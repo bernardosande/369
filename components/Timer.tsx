@@ -64,9 +64,13 @@ export function Timer({
     setTimeLeft(previous => Math.max(0, previous + seconds))
   }
 
-  const radius = 60
+  // Anel de 264 px com traço de 9 px, como no componente "Anel do timer" do Figma
+  const size = 264
+  const stroke = 9
+  const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
-  const strokeDashoffset = circumference - (timeLeft / Math.max(1, durationSeconds)) * circumference
+  const progress = Math.min(1, timeLeft / Math.max(1, durationSeconds))
+  const strokeDashoffset = circumference * (1 - progress)
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60)
@@ -74,65 +78,41 @@ export function Timer({
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
+  const hint = timeLeft === 0 ? 'Toque para repetir' : isRunning ? 'Toque para pausar' : 'Toque para continuar'
+
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="relative w-40 h-40 flex items-center justify-center cursor-pointer group" onClick={toggle}>
-        {/* Fundo do círculo */}
-        <svg className="absolute inset-0 w-full h-full -rotate-90">
+    <div className="flex flex-col items-center gap-[18px]">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`${formatTime(timeLeft)}. ${hint}`}
+        className="relative flex size-[264px] shrink-0 flex-col items-center justify-center gap-[6px] rounded-full"
+      >
+        <svg className="absolute inset-0 -rotate-90" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+          <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={stroke} fill="none" />
           <circle
-            cx="80"
-            cy="80"
+            cx={size / 2}
+            cy={size / 2}
             r={radius}
-            stroke="currentColor"
-            strokeWidth="8"
-            fill="transparent"
-            className="text-white/10"
-          />
-          {/* Círculo animado */}
-          <circle
-            cx="80"
-            cy="80"
-            r={radius}
-            stroke="currentColor"
-            strokeWidth="8"
-            fill="transparent"
+            stroke="#FF4800"
+            strokeWidth={stroke}
+            fill="none"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            className="text-brand-orange transition-all duration-1000 ease-linear"
+            className="transition-[stroke-dashoffset] duration-1000 ease-linear"
           />
         </svg>
+        <span className="t-timer relative">{formatTime(timeLeft)}</span>
+        <span className="t-rotulo relative text-white/50">{hint}</span>
+      </button>
 
-        {/* Texto do tempo */}
-        <div className="relative z-10 flex flex-col items-center justify-center">
-          <span className="font-display text-[36px]/[42px] text-white tracking-wide">
-            {formatTime(timeLeft)}
-          </span>
-          <span className="text-[12px]/[18px] uppercase tracking-widest text-white/40 mt-1 flex items-center gap-1 group-hover:text-brand-orange transition-colors">
-            {timeLeft === 0 ? 'Repetir' : isRunning ? 'Pausar' : 'Iniciar'}
-          </span>
-        </div>
-      </div>
-
-      {/* Botões de Ajuste Dinâmico (+15s / -10s) */}
       {showAdjustButtons && (
-        <div className="flex items-center gap-3 mt-4">
-          <button
-            type="button"
-            onClick={() => handleAddSeconds(-10)}
-            className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white font-mono text-[12px]/[18px] transition-all flex items-center gap-1"
-            title="Reduzir 10 segundos"
-          >
-            <span>⚡ -10s</span>
+        <div className="flex gap-[12px]">
+          <button type="button" onClick={() => handleAddSeconds(-10)} className="btn-ghost" aria-label="Tirar 10 segundos do descanso">
+            −10 s
           </button>
-
-          <button
-            type="button"
-            onClick={() => handleAddSeconds(15)}
-            className="px-3 py-1.5 rounded-lg bg-brand-orange/10 hover:bg-brand-orange/20 border border-brand-orange/30 text-brand-orange font-mono text-[12px]/[18px] transition-all flex items-center gap-1"
-            title="Adicionar 15 segundos de descanso"
-          >
-            <span>+15s ⏱️</span>
+          <button type="button" onClick={() => handleAddSeconds(15)} className="btn-ghost" aria-label="Somar 15 segundos ao descanso">
+            +15 s
           </button>
         </div>
       )}

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { AnimationFrame } from '@/components/ExerciseAnimation'
+import { Glow, Logo, Notice } from '@/components/ui'
 
 export default function LoginPage() {
   const [tab, setTab] = useState<'login' | 'cadastro'>('login')
@@ -10,6 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
+  const [wrongPassword, setWrongPassword] = useState(false)
 
   const supabase = createClient()
   const router = useRouter()
@@ -18,17 +21,19 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     setMessage(null)
+    setWrongPassword(false)
 
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
       const text =
         error.code === 'invalid_credentials'
-          ? 'E-mail ou senha inválidos.'
+          ? 'E-mail ou senha inválidos. Confira e tente de novo.'
           : error.code === 'email_not_confirmed'
             ? 'Confirme seu e-mail antes de entrar. O link está na sua caixa de entrada.'
             : 'Não foi possível conectar ao servidor. Tente de novo em alguns minutos.'
       setMessage({ type: 'error', text })
+      setWrongPassword(error.code === 'invalid_credentials')
     } else {
       router.push('/dashboard')
       router.refresh()
@@ -54,106 +59,115 @@ export default function LoginPage() {
     } else {
       setMessage({
         type: 'success',
-        text: 'Conta criada! Verifique seu e-mail para confirmar o cadastro.',
+        text: 'Conta criada. Confirme pelo link que enviamos para o seu e-mail.',
       })
     }
     setLoading(false)
   }
 
+  const isLogin = tab === 'login'
+  const switchTab = (next: 'login' | 'cadastro') => {
+    setTab(next)
+    setMessage(null)
+    setWrongPassword(false)
+  }
+
+  const form = (
+    <div className="flex w-full flex-col gap-[18px]">
+      <div role="tablist" aria-label="Acesso" className="flex gap-[3px] rounded-[9px] border border-brand-border bg-brand-surface p-[3px]">
+        {(['login', 'cadastro'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => switchTab(t)}
+            className={`t-botao flex-1 rounded-[6px] px-[12px] py-[15px] transition-colors ${
+              tab === t ? 'bg-brand-orange text-white' : 'text-white/50 hover:text-white/70'
+            }`}
+          >
+            {t === 'login' ? 'Entrar' : 'Criar conta'}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={isLogin ? handleLogin : handleCadastro} className="flex flex-col gap-[18px]">
+        <div>
+          <label className={`label-field ${wrongPassword ? '!text-red-400' : ''}`} htmlFor="email">E-mail</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="seu@email.com"
+            aria-invalid={wrongPassword}
+            className="input-dark"
+          />
+        </div>
+
+        <div>
+          <label className={`label-field ${wrongPassword ? '!text-red-400' : ''}`} htmlFor="password">Senha</label>
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={6}
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="••••••••"
+            aria-invalid={wrongPassword}
+            className="input-dark"
+          />
+        </div>
+
+        {message && <Notice tone={message.type}>{message.text}</Notice>}
+
+        <button
+          id={isLogin ? 'btn-login' : 'btn-cadastro'}
+          type="submit"
+          disabled={loading}
+          className="btn-orange w-full"
+        >
+          {loading ? (isLogin ? 'Entrando…' : 'Criando conta…') : isLogin ? 'Entrar' : 'Criar conta'}
+        </button>
+      </form>
+    </div>
+  )
+
   return (
-    <main className="min-h-screen bg-brand-dark flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Ambient glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-brand-orange/[0.06] blur-[120px] rounded-full pointer-events-none" />
-      {/* Grid texture */}
-      <div className="absolute inset-0 bg-grid-pattern bg-grid opacity-40 pointer-events-none" />
+    <main className="relative flex min-h-[100dvh] overflow-hidden lg:items-stretch">
+      {/* Painel da marca: só no desktop */}
+      <aside className="hidden w-1/2 flex-col justify-between bg-brand-gray px-[72px] py-[60px] lg:flex">
+        <Logo />
+        <AnimationFrame animation={{ sheet: 'side', hold: true, pace: 15 }} className="aspect-video w-full max-w-[576px] rounded-[18px]" />
+        <div className="flex flex-col gap-[12px]">
+          <h2 className="t-titulo">Treino guiado do começo ao fim</h2>
+          <p className="t-corpo max-w-[480px] text-white/70">
+            Aquecimento, treino principal e desalongamento, com timer, voz e o movimento em 3D.
+          </p>
+        </div>
+      </aside>
 
-      <div className="w-full max-w-[420px] relative z-10">
-        {/* Logo */}
-        <div className="text-center mb-12 opacity-0 animate-fade-up">
-          <h1 className="brand-logo text-4xl text-center">
-            <span className="text-brand-orange">369</span>
-          </h1>
-          <p className="text-white/30 text-[11px] mt-3 uppercase tracking-[0.3em]">Área do Aluno</p>
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-[36px] px-[18px] pb-[36px] pt-[48px] lg:px-[120px]">
+        <Glow className="-top-[120px] left-1/2 h-[180px] w-[360px] -translate-x-1/2 lg:hidden" />
+
+        <div className="relative flex flex-col items-center gap-[6px] lg:hidden">
+          <span className="t-hero text-brand-orange">369</span>
+          <span className="t-rotulo text-white/50">Área do aluno</span>
         </div>
 
-        {/* Card */}
-        <div className="glass-card p-8 opacity-0 animate-fade-up-delay">
-          {/* Tabs */}
-          <div className="flex bg-brand-dark/80 rounded-lg p-1 mb-8 border border-brand-border">
-            {(['login', 'cadastro'] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => { setTab(t); setMessage(null) }}
-                className={`flex-1 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] rounded-md transition-all duration-300
-                  ${tab === t
-                    ? 'bg-brand-orange text-white shadow-orange-glow'
-                    : 'text-white/30 hover:text-white/60'
-                  }`}
-              >
-                {t === 'login' ? 'Entrar' : 'Criar conta'}
-              </button>
-            ))}
+        <div className="relative flex w-full max-w-[420px] flex-col gap-[18px]">
+          <div className="hidden flex-col gap-[6px] lg:flex">
+            <span className="t-rotulo text-brand-orange">Área do aluno</span>
+            <h1 className="t-titulo">{isLogin ? 'Entrar' : 'Criar conta'}</h1>
           </div>
-
-          {/* Form */}
-          <form onSubmit={tab === 'login' ? handleLogin : handleCadastro} className="space-y-5">
-            <div>
-              <label className="label-field" htmlFor="email">E-mail</label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="seu@email.com"
-                className="input-dark"
-              />
-            </div>
-
-            <div>
-              <label className="label-field" htmlFor="password">Senha</label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input-dark"
-              />
-            </div>
-
-            {/* Feedback */}
-            {message && (
-              <div className={`text-sm px-4 py-3 rounded border animate-fade-in ${
-                message.type === 'error'
-                  ? 'border-red-500/20 bg-red-500/5 text-red-400'
-                  : 'border-green-500/20 bg-green-500/5 text-green-400'
-              }`}>
-                {message.text}
-              </div>
-            )}
-
-            <button
-              id={tab === 'login' ? 'btn-login' : 'btn-cadastro'}
-              type="submit"
-              disabled={loading}
-              className="btn-orange w-full mt-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Carregando...
-                </span>
-              ) : (
-                tab === 'login' ? 'Entrar' : 'Criar conta'
-              )}
-            </button>
-          </form>
+          {form}
         </div>
 
-        <p className="text-center text-white/15 text-[11px] mt-10 tracking-widest uppercase opacity-0 animate-fade-up-delay2">
+        <p className="t-rotulo relative text-white/50 lg:hidden" suppressHydrationWarning>
           &copy; {new Date().getFullYear()} 369
         </p>
       </div>

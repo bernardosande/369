@@ -11,12 +11,29 @@ import {
   getFocusForDay,
   getEstimatedWorkoutMinutes,
   ExerciseGroup,
+  PlaylistItem,
   WorkoutLevel,
 } from '@/lib/workouts';
 import { readWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
-import { ExerciseDemonstration } from '@/components/ExerciseDemonstration';
+import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration';
+import { AnimationFrame } from '@/components/ExerciseAnimation';
 import { Timer } from '@/components/Timer';
-import { ConsistencyCalendar } from '@/components/ConsistencyCalendar';
+import { Glow, Icon, IconButton, Logo, Notice } from '@/components/ui';
+import {
+  MonthCalendar,
+  ShareSheet,
+  ProgressCard,
+  CopyShareButton,
+  StatCard,
+  WeekStrip,
+  completedKeys,
+  monthName,
+  plural,
+  progressStats,
+  useToday,
+  type ShareInfo,
+} from '@/components/progress';
+import { listVolume, parseVolume, setVolume } from '@/lib/volume';
 import { soundEffects } from '@/lib/audio';
 import {
   setVoiceMuted,
@@ -42,12 +59,12 @@ type Props = {
 
 type Completion = { completed_at: string; next_day_index: number }
 
-// ─── Level Selector ────────────────────────────────────────
-const LEVEL_OPTIONS: { level: WorkoutLevel; emoji: string; color: string; border: string; bg: string; glow: string }[] = [
-  { level: 1, emoji: '🟢', color: 'text-green-400', border: 'border-green-500/40', bg: 'bg-green-500/10', glow: 'shadow-[0_0_20px_rgba(34,197,94,0.15)]' },
-  { level: 2, emoji: '🟡', color: 'text-yellow-400', border: 'border-yellow-500/40', bg: 'bg-yellow-500/10', glow: 'shadow-[0_0_20px_rgba(234,179,8,0.15)]' },
-  { level: 3, emoji: '🔴', color: 'text-red-400', border: 'border-red-500/40', bg: 'bg-red-500/10', glow: 'shadow-[0_0_20px_rgba(239,68,68,0.15)]' },
-];
+const LEVELS: WorkoutLevel[] = [1, 2, 3]
+const PHASE_LABEL: Record<PlaylistItem['phase'], string> = {
+  warmup: 'Alongamento',
+  workout: 'Treino principal',
+  cooldown: 'Desalongamento',
+}
 
 // ─── Component ─────────────────────────────────────────────
 export default function DashboardClient({ user, profile }: Props) {
@@ -66,6 +83,10 @@ export default function DashboardClient({ user, profile }: Props) {
   const [selectedLevel, setSelectedLevel] = useState<WorkoutLevel>(1)
   const [isVoiceMutedState, setIsVoiceMutedState] = useState(getVoiceMuted())
   const [completedDates, setCompletedDates] = useState<string[]>([])
+  const [view, setView] = useState<'painel' | 'mes'>('painel')
+  const [isShareOpen, setIsShareOpen] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const today = useToday()
 
   // ── Data ─────────────────────────────────────────────────
   const activeDay = Math.max(profile?.current_day_index || 1, savedNextDay)
@@ -78,6 +99,29 @@ export default function DashboardClient({ user, profile }: Props) {
   const levelConfig = useMemo(() => getLevelConfig(selectedLevel), [selectedLevel])
 
   const currentItem = playlist[currentStepIndex]
+
+  // Progresso: datas concluídas, incluindo o treino que acabou de ser salvo
+  const allCompletedDates = useMemo(
+    () => completion && !completedDates.includes(completion.completed_at) ? [...completedDates, completion.completed_at] : completedDates,
+    [completion, completedDates]
+  )
+  const doneDays = useMemo(() => completedKeys(allCompletedDates), [allCompletedDates])
+  const stats = useMemo(() => progressStats(doneDays, today), [doneDays, today])
+
+  // Exercícios de cada fase, na ordem do treino, para o "3 de 6" da barra superior
+  const phaseExercises = useMemo(() => {
+    const ids: Record<PlaylistItem['phase'], string[]> = { warmup: [], workout: [], cooldown: [] }
+    for (const item of playlist) {
+      if (item.type === 'exercise' && !ids[item.phase].includes(item.exercise.id)) ids[item.phase].push(item.exercise.id)
+    }
+    return ids
+  }, [playlist])
+
+  // Onde a barra de progresso muda de fase
+  const phaseBreaks = useMemo(
+    () => playlist.flatMap((item, index) => (index > 0 && item.phase !== playlist[index - 1].phase ? [index / playlist.length] : [])),
+    [playlist]
+  )
 
   useEffect(() => {
     if (hasRestoredDraft) return
@@ -207,373 +251,436 @@ export default function DashboardClient({ user, profile }: Props) {
     updateDraft({ day: currentDayIndex, level: selectedLevel, step: 0, pending: false })
   };
 
+  const exitWorkout = () => {
+    if (window.confirm('Sair do treino? O progresso deste treino será perdido.')) updateDraft(null)
+  }
+
   // ── Onboarding Redirect ──────────────────────────────────
   if (!profile || !profile.full_name) {
     return (
-      <main className="min-h-screen bg-brand-dark flex items-center justify-center p-6 relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-brand-orange/[0.05] blur-[100px] rounded-full pointer-events-none" />
-        <div className="max-w-lg text-center relative z-10">
-          <span className="section-tag opacity-0 animate-fade-up">Bem-vindo</span>
-          <h2 className="font-display text-[60px]/[60px] sm:text-[72px]/[72px] mb-5 opacity-0 animate-fade-up-delay">
-            VAMOS<br/><span className="text-gradient-orange">COMEÇAR</span>
-          </h2>
-          <button onClick={() => router.push('/onboarding')} className="btn-orange inline-block opacity-0 animate-fade-up-delay2">
-            Configurar Perfil
+      <main className="relative flex min-h-[100dvh] items-center overflow-hidden">
+        <Glow className="-top-[120px] left-1/2 h-[180px] w-[360px] -translate-x-1/2" />
+        <div className="page relative flex flex-col items-center gap-[24px] text-center">
+          <span className="t-rotulo text-brand-orange">Bem-vindo ao 369</span>
+          <h1 className="t-hero">VAMOS COMEÇAR</h1>
+          <button type="button" onClick={() => router.push('/onboarding')} className="btn-orange">
+            Configurar perfil
           </button>
         </div>
       </main>
     )
   }
 
-  // ── Focus Emoji Helper ──────────────────────────────────
-  const focusEmoji = currentFocus === 'Superiores' ? '🏋️' : currentFocus === 'Inferiores' ? '🦵' : '🏃';
+  const shareInfo: ShareInfo = {
+    name: profile.full_name,
+    monthCount: stats.monthCount,
+    month: today ? monthName(today) : '',
+    streak: stats.streak,
+    doneToday: stats.doneToday,
+    weekCount: stats.weekCount,
+    totalCompleted: allCompletedDates.length,
+    workoutLine: completion
+      ? `🏆 *Dia ${currentDayIndex} concluído!*\n💪 *Foco:* ${currentFocus}\n⚡ *Nível:* ${levelConfig.label}`
+      : undefined,
+  }
 
-  // ── Render Helpers ───────────────────────────────────────
-  const renderLevelSelector = () => {
-    return (
-      <div className="mb-8">
-        <h3 className="text-[12px]/[18px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Escolha seu nível de hoje</h3>
-        {activeDay === 1 && (
-          <p className="mb-[12px] text-[15px] leading-[21px] text-white/75">
-            Primeiro treino de calistenia? Comece pelo iniciante. Você pode ajustar o nível a cada sessão.
-          </p>
-        )}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {LEVEL_OPTIONS.map(opt => {
-            const config = getLevelConfig(opt.level);
-            const isSelected = selectedLevel === opt.level;
-            return (
-              <button
-                key={opt.level}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedLevel(opt.level)}
-                className={`relative p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 text-left ${
-                  isSelected
-                    ? `${opt.border} ${opt.bg} ${opt.glow}`
-                    : 'border-brand-border bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/20'
-                }`}
-              >
-                {isSelected && (
-                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-                )}
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-[15px]/[24px]">{opt.emoji}</span>
-                  <span className={`font-display text-[15px]/[21px] sm:text-[15px]/[24px] tracking-wide ${isSelected ? opt.color : 'text-white/70'}`}>
-                    {config.label}
-                  </span>
+  const voiceButton = (
+    <IconButton
+      icon="voz"
+      label={isVoiceMutedState ? 'Ativar a voz do treino' : 'Silenciar a voz do treino'}
+      aria-pressed={!isVoiceMutedState}
+      dimmed={isVoiceMutedState}
+      onClick={handleToggleVoice}
+    />
+  )
+
+  // ── Barra do app ─────────────────────────────────────────
+  const renderAppBar = () => (
+    <div className="relative z-20 lg:border-b lg:border-brand-border">
+      <header className="page flex items-center justify-between pt-[18px] lg:pt-0">
+        <Logo />
+        <div className="flex items-center gap-[9px]">
+          <span className="t-corpo hidden text-white/70 lg:inline">{profile.full_name}</span>
+          {voiceButton}
+          <div className="relative">
+            <IconButton icon="menu" label="Menu" aria-expanded={isMenuOpen} aria-haspopup="menu" onClick={() => setIsMenuOpen(open => !open)} />
+            {isMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
+                <div role="menu" className="absolute right-0 top-[57px] z-50 flex w-[222px] flex-col rounded-[9px] border border-brand-border bg-brand-gray p-[6px]">
+                  <button type="button" role="menuitem" onClick={() => router.push('/catalogo')} className="t-destaque rounded-[6px] p-[12px] text-left hover:bg-white/[0.04]">
+                    Catálogo de exercícios
+                  </button>
+                  <button type="button" role="menuitem" onClick={handleLogout} className="t-destaque rounded-[6px] p-[12px] text-left text-white/70 hover:bg-white/[0.04]">
+                    Sair
+                  </button>
                 </div>
-                <div className={`text-[12px]/[18px] sm:text-[12px]/[18px] font-mono ${isSelected ? 'text-white/60' : 'text-white/30'}`}>
-                  ~{getEstimatedWorkoutMinutes(buildWorkoutPlaylist(getWorkoutByDay(currentDayIndex, opt.level)))} min
-                </div>
-                <p className={`text-[9px]/[15px] sm:text-[12px]/[18px] mt-1 ${isSelected ? 'text-white/50' : 'text-white/20'}`}>
-                  {config.description}
-                </p>
-              </button>
-            );
-          })}
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    );
-  };
+      </header>
+    </div>
+  )
 
+  // ── Painel do dia ────────────────────────────────────────
   const renderOverview = () => {
     const estimatedMinutes = getEstimatedWorkoutMinutes(playlist)
-
-    const renderGroupList = (groups: ExerciseGroup[]) => {
-      return groups.flatMap(g => g).map(ex => (
-        <li key={ex.id} className="text-[15px]/[21px] text-white/70 flex justify-between">
-          <span>{ex.name}</span>
-          <span className="font-mono text-white/30 text-[12px]/[18px]">{ex.sets}x {ex.repsOrTime}</span>
-        </li>
-      ))
-    }
+    const blocks: { title: string; groups: ExerciseGroup[] }[] = [
+      { title: 'Alongamento', groups: workoutDay.warmup },
+      { title: 'Treino principal', groups: workoutDay.exercises },
+      { title: 'Desalongamento', groups: workoutDay.cooldown },
+    ].filter(block => block.groups.length > 0)
+    const exerciseCount = blocks.reduce((count, block) => count + block.groups.flat().length, 0)
+    const weekMessage = !today
+      ? ''
+      : stats.doneToday
+        ? stats.streak > 1 ? `Treino de hoje feito. Sequência de ${stats.streak} dias.` : 'Treino de hoje feito. Primeiro dia da sequência.'
+        : stats.streak > 0
+          ? `Você treinou ${plural(stats.streak, 'dia seguido', 'dias seguidos')}. Treine hoje para manter a sequência.`
+          : 'Sua sequência começa hoje. Termine o treino para marcar o primeiro dia.'
 
     return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 animate-fade-in">
-      <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="section-tag">{focusEmoji} Treino de Hoje</span>
-          <h2 className="font-display text-[36px]/[42px] sm:text-[48px]/[48px] text-gradient-orange">
-            {currentFocus}
-          </h2>
-        </div>
-        <div className="flex sm:flex-col gap-6 sm:gap-0 sm:text-right pb-1">
-          <div>
-            <div className="text-white/40 text-[12px]/[18px] uppercase tracking-widest mb-1">Duração Est.</div>
-            <div className="text-white/80 font-mono text-[15px]/[21px]">~{estimatedMinutes} min</div>
+      <main className="page relative flex flex-col gap-[36px] pb-[48px] pt-[36px] lg:grid lg:grid-cols-[528px_1fr] lg:items-start lg:gap-[72px] lg:pb-[96px] lg:pt-[60px]">
+        <section className="flex flex-col gap-[36px]">
+          <div className="flex flex-col gap-[9px]">
+            <span className="t-rotulo text-brand-orange">Treino de hoje · dia {currentDayIndex}</span>
+            <h1 className="t-hero uppercase">{currentFocus}</h1>
+            <p className="t-valor flex flex-wrap gap-x-[18px] text-white/70">
+              <span>{estimatedMinutes} min</span>
+              <span>{plural(exerciseCount, 'exercício', 'exercícios')}</span>
+              <span>{plural(blocks.length, 'bloco', 'blocos')}</span>
+            </p>
           </div>
-          <div className="sm:mt-3">
-            <div className="text-white/40 text-[12px]/[18px] uppercase tracking-widest mb-1">Dia atual</div>
-            <div className="text-white/80 font-mono text-[15px]/[21px]">Dia {currentDayIndex}</div>
-          </div>
-        </div>
-      </div>
 
-      {/* Calendário de Consistência & Streak */}
-      <ConsistencyCalendar
-        completedDates={completedDates}
-        profileName={profile.full_name || 'Aluno'}
-        currentDayIndex={currentDayIndex}
-        currentFocus={currentFocus}
-        selectedLevelName={levelConfig.label}
-      />
-
-      {renderLevelSelector()}
-
-      <div className="glass-card overflow-hidden mb-8">
-        <div className="p-4 sm:p-6 bg-white/[0.02] border-b border-brand-border">
-          <h3 className="font-display text-[21px]/[27px] tracking-wide mb-1">{workoutDay.title}</h3>
-          <p className="text-white/40 text-[12px]/[18px]">
-            Descanso: {levelConfig.restBetweenSets}s entre séries · {levelConfig.restBetweenBlocks}s entre blocos
-          </p>
-        </div>
-        <div className="p-4 sm:p-6 space-y-6">
-          {workoutDay.warmup.length > 0 && (
-            <div>
-              <h4 className="text-[12px]/[18px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Alongamento Inicial</h4>
-              <ul className="space-y-2">{renderGroupList(workoutDay.warmup)}</ul>
+          <div className="flex flex-col gap-[9px]">
+            <span id="nivel-label" className="t-rotulo text-white/50">Escolha o nível de hoje</span>
+            {activeDay === 1 && (
+              <p className="t-corpo text-white/70">
+                Primeiro treino de calistenia? Comece pelo iniciante. Você pode ajustar o nível a cada sessão.
+              </p>
+            )}
+            <div role="radiogroup" aria-labelledby="nivel-label" className="flex flex-col gap-[9px]">
+              {LEVELS.map(level => {
+                const config = getLevelConfig(level)
+                const isSelected = selectedLevel === level
+                const minutes = getEstimatedWorkoutMinutes(buildWorkoutPlaylist(getWorkoutByDay(currentDayIndex, level)))
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setSelectedLevel(level)}
+                    className={`flex w-full items-center gap-[12px] rounded-[9px] border px-[18px] py-[15px] text-left transition-colors ${
+                      isSelected ? 'border-brand-orange bg-brand-orange/[0.12]' : 'border-brand-border hover:border-brand-border2'
+                    }`}
+                  >
+                    {isSelected
+                      ? <Icon name="selecao" size={18} />
+                      : <span className="size-[18px] shrink-0 rounded-full border-2 border-brand-border2" />}
+                    <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                      <span className="t-destaque">{config.label}</span>
+                      <span className={`t-corpo ${isSelected ? 'text-white/70' : 'text-white/50'}`}>{config.description}</span>
+                    </span>
+                    <span className={`t-valor shrink-0 ${isSelected ? 'text-brand-orange' : 'text-white/50'}`}>{minutes} min</span>
+                  </button>
+                )
+              })}
             </div>
-          )}
-
-          <div>
-            <h4 className="text-[12px]/[18px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Treino Principal</h4>
-            <ul className="space-y-2">{renderGroupList(workoutDay.exercises)}</ul>
           </div>
 
-          {workoutDay.cooldown.length > 0 && (
-            <div>
-              <h4 className="text-[12px]/[18px] font-semibold text-brand-orange uppercase tracking-[0.2em] mb-3">Desalongamento</h4>
-              <ul className="space-y-2">{renderGroupList(workoutDay.cooldown)}</ul>
-            </div>
-          )}
-        </div>
-      </div>
+          <button type="button" onClick={startWorkout} disabled={!hasRestoredDraft} className="btn-orange w-full">
+            Iniciar treino
+          </button>
+        </section>
 
-      <button onClick={startWorkout} disabled={!hasRestoredDraft}
-              className="btn-orange w-full text-center block text-[15px]/[21px] py-4 shadow-orange-glow">
-        INICIAR TREINO →
-      </button>
-    </div>
+        <section className="flex min-w-0 flex-col gap-[36px]">
+          <div className="card flex flex-col gap-[18px] p-[18px] lg:p-[24px]">
+            <div className="flex items-center justify-between gap-[12px]">
+              <span className="t-rotulo text-white/50">Sua semana</span>
+              <span className="t-valor text-white/70">{stats.weekCount} de 7 treinos</span>
+            </div>
+            <WeekStrip done={doneDays} today={today} />
+            <p className="t-corpo min-h-[21px] text-white/70">{weekMessage}</p>
+            <button type="button" onClick={() => { setView('mes'); window.scrollTo(0, 0) }} className="t-destaque flex items-center gap-[6px] self-start text-brand-orange">
+              Ver o mês <Icon name="seta" size={18} />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-[24px]">
+            <span className="t-rotulo text-white/50">O que tem no treino</span>
+            {blocks.map(block => (
+              <div key={block.title} className="flex flex-col gap-[3px]">
+                <div className="t-rotulo flex justify-between">
+                  <span className="text-brand-orange">{block.title}</span>
+                  <span className="text-white/50">{block.groups.flat().length}</span>
+                </div>
+                <ul>
+                  {block.groups.flat().map(exercise => (
+                    <li key={exercise.id} className="flex items-center justify-between gap-[12px] border-b border-brand-border py-[12px]">
+                      <span className="t-corpo">{exercise.name}</span>
+                      <span className="t-valor shrink-0 text-white/70">{listVolume(exercise)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p className="t-corpo text-white/50">
+              Descanso de {levelConfig.restBetweenSets} s entre séries e {levelConfig.restBetweenBlocks} s entre blocos.
+            </p>
+          </div>
+        </section>
+      </main>
     )
   }
 
-  const renderTimelineBars = () => {
-    return (
-      <div className="flex gap-1 mb-4">
-        {playlist.map((item, idx) => (
-          <div
-            key={idx}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${
-              idx < currentStepIndex ? 'bg-brand-orange' :
-              idx === currentStepIndex ? 'bg-white' : 'bg-white/10'
-            }`}
-          />
+  // ── Seu mês ──────────────────────────────────────────────
+  const renderMonth = () => (
+    <>
+      <div className="relative z-20 lg:border-b lg:border-brand-border">
+        <header className="page flex items-center justify-between pt-[18px] lg:pt-0">
+          <IconButton icon="voltar" label="Voltar ao painel" onClick={() => { setView('painel'); window.scrollTo(0, 0) }} />
+          <Logo />
+          <IconButton icon="compartilhar" label="Compartilhar progresso" onClick={() => setIsShareOpen(true)} />
+        </header>
+      </div>
+      <main className="page relative flex flex-col gap-[24px] pb-[36px] pt-[24px] lg:gap-[36px] lg:pb-[96px] lg:pt-[60px]">
+        <div className="flex flex-col gap-[6px]">
+          <span className="t-rotulo text-brand-orange">{today ? `${monthName(today)} de ${today.getFullYear()}` : ' '}</span>
+          <h1 className="t-titulo lg:t-hero lg:uppercase">
+            {stats.monthCount} {stats.monthCount === 1 ? 'treino' : 'treinos'} no mês
+          </h1>
+        </div>
+        <div className="flex flex-col gap-[24px] lg:grid lg:grid-cols-[auto_1fr_420px] lg:items-start lg:gap-[48px]">
+          <div className="flex gap-[12px] lg:order-2 lg:flex-col lg:gap-[18px]">
+            <StatCard value={stats.streak} label="Dias seguidos" />
+            <StatCard value={`${stats.weekCount} de 7`} label="Nesta semana" />
+            <div className="hidden lg:flex"><StatCard value={stats.monthCount} label="Treinos no mês" /></div>
+          </div>
+          {today && <div className="lg:order-1"><MonthCalendar done={doneDays} today={today} /></div>}
+          <div className="hidden flex-col gap-[18px] lg:order-3 lg:flex">
+            <span className="t-rotulo text-white/70">Cartão de progresso</span>
+            <ProgressCard info={shareInfo} />
+            <CopyShareButton info={shareInfo} />
+          </div>
+          <button type="button" onClick={() => setIsShareOpen(true)} className="btn-ghost w-full lg:hidden">
+            Compartilhar progresso
+          </button>
+        </div>
+      </main>
+    </>
+  )
+
+  // ── Treino em andamento ──────────────────────────────────
+  const renderWorkoutTop = (label: string) => (
+    <div className="flex flex-col gap-[12px]">
+      <div className="flex items-center justify-between gap-[12px]">
+        <IconButton icon="fechar" label="Sair do treino" onClick={exitWorkout} />
+        <span className="t-rotulo text-center text-brand-orange">{label}</span>
+        {voiceButton}
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Progresso do treino"
+        aria-valuemin={1}
+        aria-valuemax={playlist.length}
+        aria-valuenow={currentStepIndex + 1}
+        className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/10"
+      >
+        <div className="absolute inset-y-0 left-0 bg-brand-orange transition-[width] duration-300" style={{ width: `${((currentStepIndex + 1) / playlist.length) * 100}%` }} />
+        {phaseBreaks.map(position => (
+          <span key={position} className="absolute inset-y-0 w-[3px] bg-brand-dark" style={{ left: `${position * 100}%` }} />
         ))}
       </div>
-    )
-  }
+    </div>
+  )
+
+  const renderControls = (label: string) => (
+    <div className="flex w-full gap-[9px]">
+      <IconButton icon="voltar" label="Voltar" large onClick={goBack} />
+      <button type="button" onClick={goNext} className="btn-orange flex-1">{label}</button>
+    </div>
+  )
 
   const renderPlaying = () => {
     if (!currentItem) return null
-
-    let phaseName = 'TREINO'
-    if (currentItem.phase === 'warmup') phaseName = 'ALONGAMENTO'
-    if (currentItem.phase === 'cooldown') phaseName = 'DESALONGAMENTO'
+    const next = playlist[currentStepIndex + 1]
 
     if (currentItem.type === 'rest') {
+      const nextItem = playlist.slice(currentStepIndex + 1).find(item => item.type === 'exercise')
+      const nextExercise = nextItem?.type === 'exercise' ? nextItem.exercise : null
+      const nextAnimation = nextExercise ? getAnimation(nextExercise.id) : undefined
       return (
-        <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
-          {renderTimelineBars()}
-
-          <div className="text-center mt-10 mb-8 flex-1 flex flex-col items-center justify-center">
-            <h3 className="text-white/50 uppercase tracking-[0.2em] text-[12px]/[18px] font-semibold mb-6">Descanso</h3>
-
-            <div className="mb-[33px]">
-              <Timer
-                key={`rest-${currentStepIndex}`}
-                durationSeconds={currentItem.duration}
-                onComplete={goNext}
-                autoStart={!restoredStep}
-                showAdjustButtons={true}
-              />
-            </div>
-
-            {currentItem.nextExerciseName && (
-              <div className="bg-white/5 border border-brand-border rounded-xl p-5 w-full max-w-sm text-center">
-                <p className="text-white/40 text-[12px]/[18px] uppercase tracking-widest mb-1">Próximo</p>
-                <p className="font-display text-[21px]/[27px] text-white">{currentItem.nextExerciseName}</p>
+        <div className="page flex min-h-[100dvh] flex-col pb-[30px] pt-[18px] lg:pb-[48px]">
+          {renderWorkoutTop('Descanso')}
+          <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-[24px] pt-[36px] lg:justify-center lg:gap-[36px]">
+            <Timer
+              key={`rest-${currentStepIndex}`}
+              durationSeconds={currentItem.duration}
+              onComplete={goNext}
+              autoStart={!restoredStep}
+              showAdjustButtons={true}
+            />
+            {nextExercise && (
+              <div className="card flex items-center gap-[15px] p-[15px]">
+                {nextAnimation && <AnimationFrame animation={nextAnimation} className="h-[54px] w-[96px] shrink-0 rounded-[6px]" />}
+                <div className="flex min-w-0 flex-col gap-[6px]">
+                  <span className="t-rotulo text-white/50">A seguir</span>
+                  <span className="t-subtitulo">{nextExercise.name}</span>
+                  <span className="t-valor text-white/70">{plural(nextExercise.sets, 'série', 'séries')} · {setVolume(nextExercise)}</span>
+                </div>
               </div>
             )}
-          </div>
-
-          <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-3">
-            <button onClick={goBack} className="btn-ghost !px-2 py-4 text-[12px]/[18px] sm:text-[12px]/[15px]">
-              ← Voltar
-            </button>
-            <button onClick={goNext} className="btn-orange !px-2 py-4 text-[12px]/[18px] sm:text-[12px]/[15px]">
-              Pular Descanso →
-            </button>
+            {renderControls('Pular descanso')}
           </div>
         </div>
       )
     }
 
-    const currentExercise = currentItem.exercise
-    const isTimeBased = currentExercise.type === 'time' && currentExercise.durationSeconds
+    const exercise = currentItem.exercise
+    const phaseIds = phaseExercises[currentItem.phase]
+    const label = `${PHASE_LABEL[currentItem.phase]} · ${phaseIds.indexOf(exercise.id) + 1} de ${phaseIds.length}`
+    const isTimeBased = exercise.type === 'time' && exercise.durationSeconds
+    const volume = parseVolume(exercise.repsOrTime)
+    const isLast = currentStepIndex === playlist.length - 1
+    const actionLabel = isLast ? 'Concluir' : isTimeBased ? 'Próximo' : 'Feito'
+    const nextLabel = !next ? 'Fim do treino' : next.type === 'rest' ? `Descanso de ${next.duration} s` : next.exercise.name
 
     return (
-      <div className="max-w-xl mx-auto px-4 sm:px-6 py-6 sm:py-12 relative z-10 animate-fade-in flex flex-col min-h-[85vh] sm:min-h-[80vh]">
-        {renderTimelineBars()}
-
-        <div className="mb-4 sm:mb-6 flex items-center justify-between">
-          <span className="text-[12px]/[18px] uppercase tracking-[0.2em] font-semibold text-brand-orange border border-brand-orange/30 bg-brand-orange/10 px-3 py-1 rounded-full">
-            {phaseName}
-          </span>
-        </div>
-
-        <div className="mb-6 shadow-card rounded-xl">
-          <ExerciseDemonstration key={currentExercise.id} exercise={currentExercise} />
-        </div>
-
-        <div className="text-center mb-8">
-          <h2 className="font-display text-[30px]/[36px] sm:text-[36px]/[42px] text-white mb-2">{currentExercise.name}</h2>
-          <div className="flex items-center justify-center gap-3">
-            <span className="text-brand-orange font-mono text-[18px]/[27px]">Série {currentItem.currentSet} de {currentExercise.sets}</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-border"></span>
-            <span className="text-white/60 uppercase tracking-wider text-[15px]/[21px]">{currentExercise.repsOrTime}</span>
-          </div>
-        </div>
-
-        <div className="flex-1 flex flex-col items-center justify-center mb-8">
-          {isTimeBased ? (
-            <Timer
-              key={`ex-${currentStepIndex}`}
-              durationSeconds={currentExercise.durationSeconds!}
-              onComplete={goNext}
-              onHalfTime={announceHalfTime}
-              onFiveSeconds={announceFiveSeconds}
-              autoStart={!restoredStep}
-            />
-          ) : (
-            <div className="w-32 h-32 rounded-full border-4 border-white/5 flex items-center justify-center">
-              <span className="text-white/20 uppercase tracking-widest text-[12px]/[18px] text-center px-4">
-                Faça as<br/>repetições<br/>no seu tempo
-              </span>
+      <div className="page flex min-h-[100dvh] flex-col pb-[30px] pt-[18px] lg:pb-[48px]">
+        {renderWorkoutTop(label)}
+        <div className="flex flex-1 flex-col gap-[18px] pt-[18px] lg:grid lg:grid-cols-[1fr_432px] lg:items-center lg:gap-[72px] lg:pt-[48px]">
+          <div className="flex flex-col gap-[18px] lg:gap-[24px]">
+            <ExerciseDemonstration key={exercise.id} exercise={exercise} />
+            <div className="flex flex-col items-center gap-[9px] text-center lg:items-start lg:text-left">
+              <h1 className="t-titulo">{exercise.name}</h1>
+              <p className="t-valor flex gap-[12px]">
+                <span className="text-brand-orange">Série {currentItem.currentSet} de {exercise.sets}</span>
+                <span className="text-white/70">{setVolume(exercise)}</span>
+              </p>
             </div>
-          )}
-        </div>
+          </div>
 
-        <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-3">
-          <button onClick={goBack} className="btn-ghost !px-2 py-4 text-[12px]/[18px] sm:text-[12px]/[15px]">
-            ← Voltar
-          </button>
-          <button onClick={goNext} className="btn-orange !px-2 py-4 text-[12px]/[18px] sm:text-[12px]/[15px]">
-            {currentStepIndex === playlist.length - 1 ? 'Concluir →' : 'Próximo →'}
-          </button>
+          <div className="flex flex-1 flex-col items-center gap-[18px] lg:flex-none lg:gap-[24px]">
+            <div className="flex flex-1 items-center justify-center lg:flex-none">
+            {isTimeBased ? (
+              <Timer
+                key={`ex-${currentStepIndex}`}
+                durationSeconds={exercise.durationSeconds!}
+                onComplete={goNext}
+                onHalfTime={announceHalfTime}
+                onFiveSeconds={announceFiveSeconds}
+                autoStart={!restoredStep}
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-[6px] text-center">
+                <span className="t-numero">{volume ? volume.amount : exercise.repsOrTime}</span>
+                <span className="t-rotulo text-white/70">{volume?.extra ? `Repetições ${volume.extra}` : 'Repetições'}</span>
+                <p className="t-corpo text-white/50">No seu ritmo. Toque em {actionLabel} quando terminar.</p>
+              </div>
+            )}
+            </div>
+            <div className="flex w-full flex-col gap-[12px]">
+              <p className="flex items-center gap-[9px]">
+                <span className="t-rotulo text-white/50">A seguir</span>
+                <span className="t-destaque truncate text-white/70">{nextLabel}</span>
+              </p>
+              {renderControls(actionLabel)}
+            </div>
+          </div>
         </div>
       </div>
     )
   }
 
+  // ── Salvando ─────────────────────────────────────────────
   const renderSaving = (pending: WorkoutDraft) => (
-    <div className="relative z-10 mx-auto flex min-h-[75vh] w-full max-w-lg flex-col items-center justify-center px-[24px] text-center">
-      <h2 className="mb-[12px] font-display text-[30px] leading-[36px] text-white">
-        {isFinishing ? 'Salvando treino' : saveError ? 'Falha ao salvar o treino' : 'Treino pronto para salvar'}
-      </h2>
-      <p role="status" className="mb-[24px] text-[15px] leading-[21px] text-white/75">
-        {isFinishing ? 'Confirmando o registro no seu histórico.' : 'Salve o treino para atualizar seu histórico.'}
-      </p>
-      {!isFinishing && (
-        <button onClick={() => void handleFinishDay(pending)} className="btn-orange text-[15px] leading-[21px]">
-          {saveError ? 'Tentar novamente' : 'Salvar treino'}
-        </button>
+    <main className="page flex min-h-[100dvh] flex-col justify-center gap-[24px] py-[36px] md:max-w-[564px]">
+      {isFinishing ? (
+        <div className="flex flex-col items-center gap-[12px] text-center">
+          <h1 className="t-titulo">Salvando treino</h1>
+          <p role="status" className="t-corpo text-white/70">Confirmando o registro no seu histórico.</p>
+          <span aria-hidden className="mt-[12px] flex h-[3px] w-[120px] justify-center overflow-hidden rounded-full bg-white/10">
+            <span className="h-full w-[42px] animate-pulse bg-brand-orange" />
+          </span>
+        </div>
+      ) : (
+        <>
+          <h1 className="t-titulo">{saveError ? 'Treino não salvo' : 'Treino pronto para salvar'}</h1>
+          {saveError ? (
+            <Notice tone="error">Não foi possível salvar. O treino continua aqui: confira a internet e tente de novo.</Notice>
+          ) : (
+            <p className="t-corpo text-white/70">Salve o treino para atualizar seu histórico.</p>
+          )}
+          <button type="button" onClick={() => void handleFinishDay(pending)} className="btn-orange w-full">
+            {saveError ? 'Tentar de novo' : 'Salvar treino'}
+          </button>
+        </>
       )}
-    </div>
+    </main>
   )
 
-  const renderFinished = (saved: Completion) => (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12 relative z-10 text-center animate-fade-in flex flex-col items-center justify-center min-h-[85vh]">
-      <div className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(34,197,94,0.2)]">
-        <svg className="w-10 h-10 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 6L9 17l-5-5"/>
-        </svg>
-      </div>
+  // ── Treino concluído ─────────────────────────────────────
+  const renderFinished = () => {
+    const exerciseCount = new Set(playlist.flatMap(item => (item.type === 'exercise' ? [item.exercise.id] : []))).size
+    const numbers: [number, string][] = [
+      [getEstimatedWorkoutMinutes(playlist), 'minutos'],
+      [exerciseCount, 'exercícios'],
+      [stats.streak, stats.streak === 1 ? 'dia seguido' : 'dias seguidos'],
+    ]
+    return (
+      <main className="page relative flex min-h-[100dvh] flex-col justify-center gap-[24px] py-[36px] lg:items-center">
+        <div className="flex flex-col items-center gap-[18px] text-center">
+          <span className="flex size-[72px] items-center justify-center rounded-full bg-brand-orange">
+            <Icon name="check" size={36} />
+          </span>
+          <h1 className="t-hero flex flex-col items-center lg:flex-row lg:gap-[18px]">
+            <span>TREINO</span>
+            <span className="text-brand-orange">CONCLUÍDO</span>
+          </h1>
+          <p className="t-corpo text-white/70">
+            {currentFocus}, nível {levelConfig.label.toLowerCase()}. O treino foi salvo no seu histórico.
+          </p>
+        </div>
+        <div className="card flex w-full justify-between p-[18px] lg:max-w-[528px] lg:px-[36px]">
+          {numbers.map(([value, label]) => (
+            <div key={label} className="flex flex-col items-center gap-[6px]">
+              <span className="t-titulo">{value}</span>
+              <span className="t-rotulo text-white/50">{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="card flex w-full flex-col gap-[15px] p-[18px] lg:hidden">
+          <span className="t-rotulo text-white/50">Sua semana</span>
+          <WeekStrip done={doneDays} today={today} />
+        </div>
+        <div className="flex w-full flex-col gap-[9px] lg:max-w-[528px] lg:flex-row">
+          <button type="button" onClick={() => setIsShareOpen(true)} className="btn-ghost w-full lg:flex-1">
+            Compartilhar
+          </button>
+          <button type="button" onClick={returnToOverview} className="btn-orange w-full lg:flex-1">
+            Voltar ao painel
+          </button>
+        </div>
+      </main>
+    )
+  }
 
-      <h2 className="font-display text-[48px]/[48px] sm:text-[60px]/[60px] mb-3">
-        TREINO <span className="text-gradient-orange">CONCLUÍDO</span>
-      </h2>
-      <p className="text-white/40 mb-8 text-[15px]/[21px] max-w-xs mx-auto">
-        Excelente trabalho! Seu progresso foi contabilizado com sucesso.
-      </p>
-
-      {/* Calendário & Modal de Compartilhamento automático no término */}
-      <div className="w-full mb-8">
-        <ConsistencyCalendar
-          completedDates={completedDates.includes(saved.completed_at) ? completedDates : [...completedDates, saved.completed_at]}
-          profileName={profile.full_name || 'Aluno'}
-          currentDayIndex={currentDayIndex}
-          currentFocus={currentFocus}
-          selectedLevelName={levelConfig.label}
-          workoutCompleted
-          autoOpenShareModal={true}
-        />
-      </div>
-
-      <button
-        onClick={returnToOverview}
-        className="btn-orange w-full py-[15px] text-[15px] leading-[21px] shadow-orange-glow"
-      >
-        VOLTAR AO PAINEL
-      </button>
-    </div>
-  )
+  const showGlow = phase === 'finished' || (phase === 'overview' && view === 'painel')
 
   return (
-    <main className="min-h-screen bg-brand-dark relative">
-      <div className="fixed inset-0 bg-grid-pattern bg-grid opacity-20 pointer-events-none" />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-orange/[0.03] blur-[150px] rounded-full pointer-events-none" />
+    <div className="relative min-h-[100dvh] overflow-x-hidden">
+      {showGlow && <Glow className="-top-[120px] left-1/2 h-[180px] w-[300px] lg:-top-[210px] lg:h-[300px] lg:w-[600px]" />}
 
-      {phase === 'overview' && (
-        <header className="border-b border-brand-border sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-xl animate-fade-in">
-          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-            <h1 className="brand-logo text-[21px]/[27px]">
-              CALISTENIA<span className="text-brand-orange">369</span>
-            </h1>
-            <div className="flex items-center gap-3 sm:gap-4">
-              <button
-                type="button"
-                onClick={handleToggleVoice}
-                className={`text-[12px]/[18px] font-mono px-2.5 py-1 rounded border transition-colors flex items-center gap-1.5 ${
-                  !isVoiceMutedState
-                    ? 'border-brand-orange/30 bg-brand-orange/10 text-brand-orange'
-                    : 'border-white/10 bg-white/5 text-white/40'
-                }`}
-                title={!isVoiceMutedState ? 'Voz do treino ativada' : 'Voz do treino mutada'}
-              >
-                <span>{!isVoiceMutedState ? '🔊' : '🔇'}</span>
-                <span className="hidden sm:inline">{!isVoiceMutedState ? 'Voz On' : 'Voz Off'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.push('/catalogo')}
-                className="text-brand-orange/80 hover:text-brand-orange text-[12px]/[18px] uppercase tracking-[0.15em] transition-colors border border-brand-orange/20 hover:border-brand-orange/40 bg-brand-orange/5 px-2.5 py-1 rounded font-mono"
-              >
-                📋 Catálogo
-              </button>
-              <span className="text-white/30 text-[12px]/[18px] hidden sm:block">{profile.full_name}</span>
-              <button onClick={handleLogout} className="text-white/25 text-[12px]/[18px] hover:text-white/60 transition-colors uppercase tracking-[0.15em] ml-1">Sair</button>
-            </div>
-          </div>
-        </header>
-      )}
-
-      {phase === 'overview' && renderOverview()}
+      {phase === 'overview' && view === 'painel' && renderAppBar()}
+      {phase === 'overview' && view === 'painel' && renderOverview()}
+      {phase === 'overview' && view === 'mes' && renderMonth()}
       {phase === 'playing' && renderPlaying()}
       {phase === 'saving' && draft && renderSaving(draft)}
-      {phase === 'finished' && completion && renderFinished(completion)}
+      {phase === 'finished' && completion && renderFinished()}
 
-    </main>
+      {isShareOpen && <ShareSheet info={shareInfo} onClose={() => setIsShareOpen(false)} />}
+    </div>
   )
 }
