@@ -9,7 +9,6 @@ type TimerProps = {
   onFiveSeconds?: () => void;
   autoStart?: boolean;
   showAdjustButtons?: boolean;
-  onAddSeconds?: (seconds: number) => void;
 };
 
 export function Timer({
@@ -27,51 +26,29 @@ export function Timer({
   const hasCalledHalfTime = useRef(false);
   const hasCalledFiveSeconds = useRef(false);
 
-  useEffect(() => {
-    setTimeLeft(durationSeconds);
-    setIsRunning(autoStart);
-    hasCompleted.current = false;
-    hasCalledHalfTime.current = false;
-    hasCalledFiveSeconds.current = false;
-  }, [durationSeconds, autoStart]);
-
-  const halfTimeSeconds = Math.floor(durationSeconds / 2);
+  const halfTimeSeconds = Math.floor(durationSeconds / 2)
 
   useEffect(() => {
-    let interval: NodeJS.Timeout
+    if (!isRunning || timeLeft === 0) return
+    const timeout = window.setTimeout(() => setTimeLeft(seconds => Math.max(0, seconds - 1)), 1000)
+    return () => window.clearTimeout(timeout)
+  }, [isRunning, timeLeft])
 
-    if (isRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => {
-          const next = prev - 1;
-
-          // Evento de Metade do tempo
-          if (next === halfTimeSeconds && halfTimeSeconds > 5 && !hasCalledHalfTime.current) {
-            hasCalledHalfTime.current = true;
-            onHalfTime?.();
-          }
-
-          // Evento de 5 segundos restantes
-          if (next === 5 && durationSeconds > 10 && !hasCalledFiveSeconds.current) {
-            hasCalledFiveSeconds.current = true;
-            onFiveSeconds?.();
-          }
-
-          if (next <= 0) {
-            setIsRunning(false)
-            if (!hasCompleted.current) {
-              hasCompleted.current = true
-              onComplete?.()
-            }
-            return 0
-          }
-          return next
-        })
-      }, 1000)
+  useEffect(() => {
+    if (timeLeft === 0 && !hasCompleted.current) {
+      hasCompleted.current = true
+      setIsRunning(false)
+      onComplete?.()
     }
-
-    return () => clearInterval(interval)
-  }, [isRunning, timeLeft, durationSeconds, halfTimeSeconds, onComplete, onHalfTime, onFiveSeconds])
+    if (timeLeft === halfTimeSeconds && halfTimeSeconds > 5 && !hasCalledHalfTime.current) {
+      hasCalledHalfTime.current = true
+      onHalfTime?.()
+    }
+    if (timeLeft === 5 && durationSeconds > 10 && !hasCalledFiveSeconds.current) {
+      hasCalledFiveSeconds.current = true
+      onFiveSeconds?.()
+    }
+  }, [timeLeft, durationSeconds, halfTimeSeconds, onComplete, onHalfTime, onFiveSeconds])
 
   const toggle = () => {
     if (timeLeft === 0) {
@@ -84,15 +61,8 @@ export function Timer({
   }
 
   const handleAddSeconds = (seconds: number) => {
-    setTimeLeft(prev => Math.max(1, prev + seconds));
-    if (seconds < 0 && timeLeft <= Math.abs(seconds)) {
-      setIsRunning(false);
-      if (!hasCompleted.current) {
-        hasCompleted.current = true;
-        onComplete?.();
-      }
-    }
-  };
+    setTimeLeft(previous => Math.max(0, previous + seconds))
+  }
 
   const radius = 60
   const circumference = 2 * Math.PI * radius
@@ -135,10 +105,10 @@ export function Timer({
 
         {/* Texto do tempo */}
         <div className="relative z-10 flex flex-col items-center justify-center">
-          <span className="font-display text-4xl text-white tracking-wide">
+          <span className="font-display text-[36px]/[42px] text-white tracking-wide">
             {formatTime(timeLeft)}
           </span>
-          <span className="text-[10px] uppercase tracking-widest text-white/40 mt-1 flex items-center gap-1 group-hover:text-brand-orange transition-colors">
+          <span className="text-[12px]/[18px] uppercase tracking-widest text-white/40 mt-1 flex items-center gap-1 group-hover:text-brand-orange transition-colors">
             {timeLeft === 0 ? 'Repetir' : isRunning ? 'Pausar' : 'Iniciar'}
           </span>
         </div>
@@ -150,7 +120,7 @@ export function Timer({
           <button
             type="button"
             onClick={() => handleAddSeconds(-10)}
-            className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white font-mono text-xs transition-all active:scale-95 flex items-center gap-1"
+            className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white font-mono text-[12px]/[18px] transition-all flex items-center gap-1"
             title="Reduzir 10 segundos"
           >
             <span>⚡ -10s</span>
@@ -159,7 +129,7 @@ export function Timer({
           <button
             type="button"
             onClick={() => handleAddSeconds(15)}
-            className="px-3 py-1.5 rounded-lg bg-brand-orange/10 hover:bg-brand-orange/20 border border-brand-orange/30 text-brand-orange font-mono text-xs transition-all active:scale-95 flex items-center gap-1"
+            className="px-3 py-1.5 rounded-lg bg-brand-orange/10 hover:bg-brand-orange/20 border border-brand-orange/30 text-brand-orange font-mono text-[12px]/[18px] transition-all flex items-center gap-1"
             title="Adicionar 15 segundos de descanso"
           >
             <span>+15s ⏱️</span>

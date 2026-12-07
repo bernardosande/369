@@ -19,7 +19,6 @@ export type LevelConfig = {
   label: string;
   restBetweenSets: number;
   restBetweenBlocks: number;
-  targetMinutes: number;
   description: string;
 };
 
@@ -93,6 +92,14 @@ export function getWorkoutByDay(dayIndex: number, level: WorkoutLevel = 2): Work
   return getWorkoutByFocusAndLevel(focus, level);
 }
 
+export function getEstimatedWorkoutMinutes(playlist: PlaylistItem[]): number {
+  const totalSeconds = playlist.reduce((seconds, item) => {
+    if (item.type === 'rest') return seconds + item.duration;
+    return seconds + (item.exercise.durationSeconds ?? 45);
+  }, 0);
+  return Math.ceil(totalSeconds / 60);
+}
+
 // ── Playlist Builder ──────────────────────────────────────
 export function buildWorkoutPlaylist(day: WorkoutDay, level?: WorkoutLevel): PlaylistItem[] {
   const playlist: PlaylistItem[] = [];
@@ -101,60 +108,26 @@ export function buildWorkoutPlaylist(day: WorkoutDay, level?: WorkoutLevel): Pla
   const restBlocks = config.restBetweenBlocks;
 
   const addPhase = (groups: ExerciseGroup[], phase: 'warmup' | 'workout' | 'cooldown') => {
-    groups.forEach((group, groupIndex) => {
-      const maxSets = Math.max(...group.map(ex => ex.sets));
+    const sets = groups.flatMap((group, groupIndex) => {
+      const entries: { exercise: Exercise; currentSet: number; groupIndex: number }[] = [];
+      const maxSets = Math.max(...group.map(exercise => exercise.sets));
+      for (let currentSet = 1; currentSet <= maxSets; currentSet++) {
+        for (const exercise of group) {
+          if (currentSet <= exercise.sets) entries.push({ exercise, currentSet, groupIndex });
+        }
+      }
+      return entries;
+    });
 
-      for (let s = 1; s <= maxSets; s++) {
-        group.forEach((ex, exIndex) => {
-          if (s <= ex.sets) {
-            playlist.push({
-              type: 'exercise',
-              exercise: ex,
-              currentSet: s,
-              phase
-            });
-
-            const isLastExerciseInSet = (exIndex === group.length - 1);
-            const isLastSetInGroup = (s === maxSets);
-            const isLastGroupInPhase = (groupIndex === groups.length - 1);
-
-            let restDuration = 0;
-            let nextExerciseName = undefined;
-
-            if (isLastSetInGroup && isLastExerciseInSet) {
-              if (!isLastGroupInPhase) {
-                restDuration = restBlocks;
-                const nextGroup = groups[groupIndex + 1];
-                nextExerciseName = nextGroup[0].name;
-              }
-            } else {
-              restDuration = restSets;
-              if (!isLastExerciseInSet) {
-                for (let i = exIndex + 1; i < group.length; i++) {
-                  if (s <= group[i].sets) {
-                    nextExerciseName = group[i].name;
-                    break;
-                  }
-                }
-              } else {
-                for (let i = 0; i < group.length; i++) {
-                  if (s + 1 <= group[i].sets) {
-                    nextExerciseName = group[i].name;
-                    break;
-                  }
-                }
-              }
-            }
-
-            if (restDuration > 0) {
-              playlist.push({
-                type: 'rest',
-                duration: restDuration,
-                nextExerciseName,
-                phase
-              });
-            }
-          }
+    sets.forEach(({ exercise, currentSet, groupIndex }, index) => {
+      playlist.push({ type: 'exercise', exercise, currentSet, phase });
+      const next = sets[index + 1];
+      if (next) {
+        playlist.push({
+          type: 'rest',
+          duration: next.groupIndex === groupIndex ? restSets : restBlocks,
+          nextExerciseName: next.exercise.name,
+          phase
         });
       }
     });

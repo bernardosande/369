@@ -20,11 +20,13 @@ Este documento atua como registro centralizado para visualizar, auditar e admini
 
 O app possui 3 focos de treino (**Superiores**, **Inferiores**, **Cardio**) que se alternam ciclicamente a cada dia. Para cada foco, existem 3 níveis de intensidade:
 
-| Nível | Emoji | Duração Total | Aquecimento | Treino Principal | Descanso Séries | Descanso Blocos | Público |
-|---|---|---|---|---|---|---|---|
-| **Iniciante** | 🟢 | ~15 min | ~3 min | ~12 min | 20s | 45s | Idosos, crianças, sedentários, mobilidade restrita |
-| **Intermediário** | 🟡 | ~18 min | ~3 min | ~15 min | 15s | 30s | Pessoas ativas migrando para calistenia |
-| **Avançado** | 🔴 | ~21 min | ~3 min | ~18 min | 10s | 30s | Shape definido, técnica apurada, alto volume |
+O painel e o catálogo calculam o tempo estimado com base nos exercícios e descansos de cada sessão. Séries por repetição entram na estimativa com 45 segundos por série.
+
+| Nível | Emoji | Descanso entre séries | Descanso entre blocos |
+|---|---|---|---|
+| **Iniciante** | 🟢 | 20 s | 45 s |
+| **Intermediário** | 🟡 | 15 s | 30 s |
+| **Avançado** | 🔴 | 10 s | 30 s |
 
 ---
 
@@ -45,8 +47,8 @@ O app possui 3 focos de treino (**Superiores**, **Inferiores**, **Cardio**) que 
 
 | ID | Exercício | Tipo | Séries | Meta / Tempo | ID do Vídeo | Link Direto |
 |---|---|---|---|---|---|---|
-| `s2_1` | Flexão | Reps | 3x | 6 RPE | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
-| `s2_2` | Flexão Joelho | Reps | 3x | 8 RPE | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
+| `s2_1` | Flexão | Reps | 3x | 6 reps | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
+| `s2_2` | Flexão Joelho | Reps | 3x | 8 reps | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
 | `s2_3` | Prancha Alta | Tempo | 3x | 30 SEGS | `v9LABVJ4MVA` | [▶️ YouTube](https://www.youtube.com/watch?v=v9LABVJ4MVA) |
 | `s2_4` | Prancha Baixa | Tempo | 3x | 30 SEGS | `ynUw0YsrmUo` | [▶️ YouTube](https://www.youtube.com/watch?v=ynUw0YsrmUo) |
 | `s2_5` | Prancha Lateral (E) | Tempo | 2x | 20 SEGS | `_rdfj379B48` | [▶️ YouTube](https://www.youtube.com/watch?v=_rdfj379B48) |
@@ -56,8 +58,8 @@ O app possui 3 focos de treino (**Superiores**, **Inferiores**, **Cardio**) que 
 
 | ID | Exercício | Tipo | Séries | Meta / Tempo | ID do Vídeo | Link Direto |
 |---|---|---|---|---|---|---|
-| `s3_1` | Flexão | Reps | 4x | 10 RPE | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
-| `s3_2` | Flexão Joelho | Reps | 4x | 12 RPE | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
+| `s3_1` | Flexão | Reps | 4x | 10 reps | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
+| `s3_2` | Flexão Joelho | Reps | 4x | 12 reps | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
 | `s3_3` | Prancha Alta | Tempo | 2x | 60 SEGS | `v9LABVJ4MVA` | [▶️ YouTube](https://www.youtube.com/watch?v=v9LABVJ4MVA) |
 | `s3_4` | Prancha Baixa | Tempo | 2x | 60 SEGS | `ynUw0YsrmUo` | [▶️ YouTube](https://www.youtube.com/watch?v=ynUw0YsrmUo) |
 | `s3_5` | Prancha Lateral (E) | Tempo | 3x | 30 SEGS | `_rdfj379B48` | [▶️ YouTube](https://www.youtube.com/watch?v=_rdfj379B48) |

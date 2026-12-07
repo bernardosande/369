@@ -1,76 +1,20 @@
-# 369 — Área do Aluno
+# Calistenia 369
 
-Aplicação Next.js 15 para gestão de alunos da consultoria 369.
+Área do aluno para sessões guiadas de calistenia. O painel inclui níveis de treino, vídeo, cronômetro, avisos de voz e registro de frequência.
 
----
+## Rodar localmente
 
-## 🚀 Como rodar
+1. Instale as dependências com `npm ci`.
+2. Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em `.env.local` usando os valores do projeto Supabase.
+3. Em um banco novo, execute [supabase-setup.sql](supabase-setup.sql) no SQL Editor. Depois execute a [migração de conclusão](supabase/migrations/202612070001_complete_workout.sql).
+4. Rode `npm run dev` e abra [o app local](http://localhost:3000).
 
-### 1. Pré-requisitos
-- Node.js LTS instalado (https://nodejs.org)
-- PowerShell com scripts habilitados:
-  ```powershell
-  Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
-  ```
+## Atualizar um ambiente existente
 
-### 2. Instalar dependências
-Abra o **PowerShell ou CMD como Administrador** dentro desta pasta:
-```bash
-cd C:\Users\Gilma\.gemini\antigravity\scratch\369-app
-npm install
-```
+Aplique somente a [migração de conclusão](supabase/migrations/202612070001_complete_workout.sql) antes de publicar esta versão do app. Ela preserva os dados atuais e cria a operação que registra a conclusão e avança o ciclo em uma transação. Se o app perder a resposta, repetir o envio do mesmo dia devolve a conclusão já registrada.
 
-### 3. Configurar Supabase
-Execute o arquivo `supabase-setup.sql` no **SQL Editor** do painel Supabase:
-- Acesse: https://supabase.com/dashboard/project/iruoybakyqskxwuikdpy/sql
+## Demonstração do piloto
 
-### 4. Rodar em desenvolvimento
-```bash
-npm run dev
-```
-Acesse: http://localhost:3000
+A prancha lateral no antebraço dos níveis intermediário e avançado aceita o recorte `prancha-lateral.mp4` de Fernando Cantarelli. Hospede uma cópia autorizada e informe a URL da pasta em `NEXT_PUBLIC_369_DEMO_BASE_URL` antes de compilar. Por exemplo, com o vídeo disponível em `https://midia.exemplo.com/cademi/prancha-lateral.mp4`, use `https://midia.exemplo.com/cademi`.
 
----
-
-## 📁 Estrutura do projeto
-
-```
-app/
-├── login/page.tsx          → Tela de login/cadastro
-├── onboarding/page.tsx     → Formulário multi-step (4 etapas)
-├── dashboard/
-│   ├── page.tsx            → Server Component (busca dados)
-│   └── DashboardClient.tsx → UI do dashboard com cards
-lib/
-├── supabase/client.ts      → Client Supabase (browser)
-└── supabase/server.ts      → Server Supabase (SSR / cookies)
-middleware.ts               → Proteção de rotas
-```
-
----
-
-## 🗄️ Banco de dados
-
-| Tabela | Descrição |
-|---|---|
-| `profiles` | Dados do aluno (plano, serviço, status) |
-| `onboarding_data` | Medidas, rotina e fotos enviadas |
-| `deliverables` | PDFs e planos enviados pelo Lucas |
-
----
-
-## 👤 Tornar Lucas Nasco admin
-
-Após fazer login com o e-mail do Lucas, rode no SQL Editor:
-```sql
-UPDATE profiles SET is_admin = true WHERE id = '<UUID_DO_LUCAS>';
-```
-
----
-
-## 🔑 Variáveis de ambiente (.env.local)
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://iruoybakyqskxwuikdpy.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_G2RuStUC0o-qdSiNWIdK1A_n129dUec
-```
+O player abre o vídeo cadastrado no YouTube quando a configuração está ausente ou o recorte falha. O treino continua guiado com seus intervalos e avisos de voz.

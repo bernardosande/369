@@ -8,6 +8,7 @@ type Props = {
   currentDayIndex: number;
   currentFocus: string;
   selectedLevelName: string;
+  workoutCompleted?: boolean;
   autoOpenShareModal?: boolean;
 }
 
@@ -17,6 +18,7 @@ export function ConsistencyCalendar({
   currentDayIndex,
   currentFocus,
   selectedLevelName,
+  workoutCompleted = false,
   autoOpenShareModal = false,
 }: Props) {
   const [isShareModalOpen, setIsShareModalOpen] = useState(autoOpenShareModal);
@@ -115,11 +117,14 @@ export function ConsistencyCalendar({
   }, [completedDateSet, completedDates]);
 
   // Texto formatado para WhatsApp
+  const sharedWorkout = workoutCompleted
+    ? `🏆 *Dia ${currentDayIndex} concluído!*
+💪 *Foco:* ${currentFocus}
+⚡ *Nível:* ${selectedLevelName}`
+    : `🏆 *Treinos concluídos:* ${stats.totalCompleted}`
   const shareText = `🔥 *CALISTENIA 369 — CONSULTORIA*
 ───────────────────────────────
-🏆 *Dia ${currentDayIndex} Concluído!*
-💪 *Foco:* ${currentFocus}
-⚡ *Nível:* ${selectedLevelName}
+${sharedWorkout}
 🔥 *Streak:* ${stats.streak} dia${stats.streak > 1 ? 's' : ''} seguido${stats.streak > 1 ? 's' : ''}
 📊 *Treinos esta semana:* ${stats.thisWeekCount}/7
 
@@ -144,33 +149,33 @@ Bora pra cima! 🚀`;
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xl">📅</span>
-            <h3 className="font-display text-xl tracking-wide text-white capitalize">{monthName} {currentYear}</h3>
+            <span className="text-[21px]/[27px]">📅</span>
+            <h3 className="font-display text-[21px]/[27px] tracking-wide text-white capitalize">{monthName} {currentYear}</h3>
           </div>
-          <p className="text-white/40 text-xs mt-0.5">Histórico de presença e consistência</p>
+          <p className="text-white/40 text-[12px]/[18px] mt-0.5">Histórico de presença e consistência</p>
         </div>
 
         {/* Badges de Estatísticas */}
         <div className="flex items-center gap-3">
           <div className="bg-brand-orange/10 border border-brand-orange/30 px-3 py-1.5 rounded-lg flex items-center gap-2">
-            <span className="text-base animate-bounce">🔥</span>
+            <span className="text-[15px]/[24px] animate-bounce">🔥</span>
             <div>
-              <div className="text-[9px] uppercase tracking-wider text-brand-orange font-semibold">Streak</div>
-              <div className="font-display text-sm text-white">{stats.streak} {stats.streak === 1 ? 'dia' : 'dias'}</div>
+              <div className="text-[9px]/[15px] uppercase tracking-wider text-brand-orange font-semibold">Streak</div>
+              <div className="font-display text-[15px]/[21px] text-white">{stats.streak} {stats.streak === 1 ? 'dia' : 'dias'}</div>
             </div>
           </div>
 
           <div className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2">
-            <span className="text-base">⚡</span>
+            <span className="text-[15px]/[24px]">⚡</span>
             <div>
-              <div className="text-[9px] uppercase tracking-wider text-white/40 font-semibold">Nesta semana</div>
-              <div className="font-display text-sm text-white">{stats.thisWeekCount}/7 treinos</div>
+              <div className="text-[9px]/[15px] uppercase tracking-wider text-white/40 font-semibold">Nesta semana</div>
+              <div className="font-display text-[15px]/[21px] text-white">{stats.thisWeekCount}/7 treinos</div>
             </div>
           </div>
 
           <button
             onClick={() => setIsShareModalOpen(true)}
-            className="btn-ghost !px-3 py-2 text-xs flex items-center gap-1.5 hover:text-brand-orange transition-colors ml-auto sm:ml-0"
+            className="btn-ghost !px-3 py-2 text-[12px]/[18px] flex items-center gap-1.5 hover:text-brand-orange transition-colors ml-auto sm:ml-0"
             title="Compartilhar Progresso"
           >
             <span>📲 Compartilhar</span>
@@ -181,7 +186,7 @@ Bora pra cima! 🚀`;
       {/* Grid de Dias */}
       <div className="grid grid-cols-7 gap-1.5 text-center">
         {weekDayLabels.map((lbl, idx) => (
-          <div key={idx} className="text-[11px] font-mono text-white/30 py-1 uppercase font-semibold">
+          <div key={idx} className="text-[12px]/[18px] font-mono text-white/30 py-1 uppercase font-semibold">
             {lbl}
           </div>
         ))}
@@ -194,9 +199,9 @@ Bora pra cima! 🚀`;
           return (
             <div
               key={idx}
-              className={`h-9 sm:h-10 rounded-lg flex items-center justify-center font-mono text-xs relative transition-all ${
+              className={`h-9 sm:h-10 rounded-lg flex items-center justify-center font-mono text-[12px]/[18px] relative transition-all ${
                 d.isCompleted
-                  ? 'bg-brand-orange text-black font-bold shadow-[0_0_12px_rgba(255,72,0,0.4)] scale-105'
+                  ? 'bg-brand-orange text-black font-bold shadow-[0_0_12px_rgba(255,72,0,0.4)]'
                   : d.isToday
                   ? 'border border-brand-orange text-brand-orange font-bold bg-brand-orange/10'
                   : 'bg-white/[0.02] text-white/40 border border-white/5'
@@ -204,7 +209,7 @@ Bora pra cima! 🚀`;
             >
               <span>{d.dayNumber}</span>
               {d.isCompleted && (
-                <span className="absolute -top-1 -right-1 text-[10px]">🔥</span>
+                <span className="absolute -top-1 -right-1 text-[12px]/[18px]">🔥</span>
               )}
             </div>
           );
@@ -217,14 +222,14 @@ Bora pra cima! 🚀`;
           <div className="glass-card max-w-md w-full p-6 sm:p-8 border border-brand-border relative shadow-2xl">
             <button
               onClick={() => setIsShareModalOpen(false)}
-              className="absolute top-4 right-4 text-white/40 hover:text-white text-lg p-1"
+              className="absolute top-4 right-4 text-white/40 hover:text-white text-[18px]/[27px] p-1"
             >
               ✕
             </button>
 
             <div className="text-center mb-6">
               <span className="section-tag">Cartão de Progresso</span>
-              <h3 className="font-display text-3xl text-gradient-orange mt-1">COMPARTILHAR</h3>
+              <h3 className="font-display text-[30px]/[36px] text-gradient-orange mt-1">COMPARTILHAR</h3>
             </div>
 
             {/* Visual Card para Print */}
@@ -232,28 +237,28 @@ Bora pra cima! 🚀`;
               <div className="absolute top-0 right-0 w-32 h-32 bg-brand-orange/10 blur-3xl rounded-full pointer-events-none" />
 
               <div className="flex items-center justify-between border-b border-brand-border pb-3 mb-4">
-                <span className="brand-logo text-base">CALISTENIA<span className="text-brand-orange">369</span></span>
-                <span className="text-[10px] font-mono text-brand-orange uppercase bg-brand-orange/10 px-2 py-0.5 rounded">
+                <span className="brand-logo text-[15px]/[24px]">CALISTENIA<span className="text-brand-orange">369</span></span>
+                <span className="text-[12px]/[18px] font-mono text-brand-orange uppercase bg-brand-orange/10 px-2 py-0.5 rounded">
                   {selectedLevelName}
                 </span>
               </div>
 
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-white/50 text-xs font-mono">Aluno:</span>
-                  <span className="text-white font-display text-base">{profileName}</span>
+                  <span className="text-white/50 text-[12px]/[18px] font-mono">Aluno:</span>
+                  <span className="text-white font-display text-[15px]/[24px]">{profileName}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-white/50 text-xs font-mono">Status Atual:</span>
-                  <span className="text-brand-orange font-mono text-sm font-bold">Dia {currentDayIndex} · {currentFocus}</span>
+                  <span className="text-white/50 text-[12px]/[18px] font-mono">{workoutCompleted ? 'Treino concluído' : 'Próximo treino'}</span>
+                  <span className="text-brand-orange font-mono text-[15px] leading-[21px] font-bold">Dia {currentDayIndex} · {currentFocus}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-white/50 text-xs font-mono">Streak Ativo:</span>
-                  <span className="text-white font-mono text-sm">🔥 {stats.streak} dia{stats.streak > 1 ? 's' : ''} seguidos</span>
+                  <span className="text-white/50 text-[12px]/[18px] font-mono">Streak Ativo:</span>
+                  <span className="text-white font-mono text-[15px]/[21px]">🔥 {stats.streak} dia{stats.streak > 1 ? 's' : ''} seguidos</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-white/50 text-xs font-mono">Total Concluído:</span>
-                  <span className="text-white font-mono text-sm">🏆 {stats.totalCompleted} treinos</span>
+                  <span className="text-white/50 text-[12px]/[18px] font-mono">Total Concluído:</span>
+                  <span className="text-white font-mono text-[15px]/[21px]">🏆 {stats.totalCompleted} treinos</span>
                 </div>
               </div>
             </div>
@@ -262,14 +267,14 @@ Bora pra cima! 🚀`;
             <div className="space-y-3">
               <button
                 onClick={handleCopyShareText}
-                className="btn-orange w-full py-3.5 text-xs flex items-center justify-center gap-2 shadow-orange-glow"
+                className="btn-orange w-full py-3.5 text-[12px]/[18px] flex items-center justify-center gap-2 shadow-orange-glow"
               >
                 <span>{copiedToast ? '✅ COPIADO!' : 'COPIAR TEXTO PARA WHATSAPP 📲'}</span>
               </button>
 
               <button
                 onClick={() => setIsShareModalOpen(false)}
-                className="btn-ghost w-full py-3 text-xs"
+                className="btn-ghost w-full py-3 text-[12px]/[18px]"
               >
                 Fechar
               </button>

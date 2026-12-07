@@ -41,10 +41,9 @@ html {
   /* Primary CTA */
   .btn-orange {
     @apply relative overflow-hidden
-           bg-brand-orange text-white font-semibold text-sm uppercase tracking-[0.15em]
-           px-8 py-4 rounded transition-all duration-300
-           hover:brightness-110 hover:shadow-orange-glow
-           active:scale-[0.97];
+           bg-brand-orange text-white font-semibold text-[15px]/[21px] uppercase tracking-[0.15em]
+           px-[33px] py-[15px] rounded transition-all duration-300
+           hover:brightness-110 hover:shadow-orange-glow;
   }
 
   .btn-orange::before {
@@ -60,10 +59,9 @@ html {
   /* Ghost button */
   .btn-ghost {
     @apply bg-transparent text-white/70 border border-brand-border2
-           font-semibold text-sm uppercase tracking-[0.15em]
-           px-8 py-4 rounded transition-all duration-300
-           hover:text-white hover:border-white/30 hover:bg-white/[0.03]
-           active:scale-[0.97];
+           font-semibold text-[15px]/[21px] uppercase tracking-[0.15em]
+           px-[33px] py-[15px] rounded transition-all duration-300
+           hover:text-white hover:border-white/30 hover:bg-white/[0.03];
   }
 
   /* Input field */
@@ -81,12 +79,12 @@ html {
 
   /* Section orange tag */
   .section-tag {
-    @apply text-brand-orange text-[11px] font-semibold uppercase tracking-[0.25em] mb-3 block;
+    @apply text-brand-orange text-[12px]/[18px] font-semibold uppercase tracking-[0.25em] mb-3 block;
   }
 
   /* Logo component */
   .brand-logo {
-    @apply font-logo text-2xl tracking-tight font-bold;
+    @apply font-logo text-[24px]/[33px] tracking-tight font-bold;
   }
 
   /* Shimmer loading state */

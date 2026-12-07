@@ -4,21 +4,18 @@
       "label": "Iniciante",
       "restBetweenSets": 20,
       "restBetweenBlocks": 45,
-      "targetMinutes": 15,
       "description": "Sem impacto, ideal para começar com calma"
     },
     "2": {
       "label": "Intermediário",
       "restBetweenSets": 15,
       "restBetweenBlocks": 30,
-      "targetMinutes": 18,
       "description": "Força e condicionamento equilibrados"
     },
     "3": {
       "label": "Avançado",
       "restBetweenSets": 10,
       "restBetweenBlocks": 30,
-      "targetMinutes": 21,
       "description": "Alta densidade e desafio máximo"
     }
   },
@@ -40,7 +37,7 @@
           "videoId": "EHZJns1bXPM",
           "type": "reps",
           "sets": 1,
-          "repsOrTime": "10 Cada Lado"
+          "repsOrTime": "10 reps por lado"
         },
         {
           "id": "w_u3",
@@ -100,7 +97,7 @@
           "videoId": "EHZJns1bXPM",
           "type": "reps",
           "sets": 1,
-          "repsOrTime": "10 Cada Lado"
+          "repsOrTime": "10 reps por lado"
         },
         {
           "id": "w_c3",
@@ -260,7 +257,7 @@
               "videoId": "edxiJ-s1GA0",
               "type": "reps",
               "sets": 3,
-              "repsOrTime": "6 RPE"
+              "repsOrTime": "6 reps"
             },
             {
               "id": "s2_2",
@@ -268,7 +265,7 @@
               "videoId": "CMMIgELFtiI",
               "type": "reps",
               "sets": 3,
-              "repsOrTime": "8 RPE"
+              "repsOrTime": "8 reps"
             }
           ],
           [
@@ -325,7 +322,7 @@
               "videoId": "edxiJ-s1GA0",
               "type": "reps",
               "sets": 4,
-              "repsOrTime": "10 RPE"
+              "repsOrTime": "10 reps"
             },
             {
               "id": "s3_2",
@@ -333,7 +330,7 @@
               "videoId": "CMMIgELFtiI",
               "type": "reps",
               "sets": 4,
-              "repsOrTime": "12 RPE"
+              "repsOrTime": "12 reps"
             }
           ],
           [
@@ -410,7 +407,7 @@
               "videoId": "6X9jesjupvk",
               "type": "reps",
               "sets": 2,
-              "repsOrTime": "10 Cada Lado"
+              "repsOrTime": "10 reps por lado"
             },
             {
               "id": "i1_4",
@@ -442,11 +439,11 @@
           [
             {
               "id": "i2_1",
-              "name": "Agachamento Búlgaro (Cada perna)",
+              "name": "Agachamento Búlgaro",
               "videoId": "qHDB5HkOrrs",
               "type": "reps",
               "sets": 3,
-              "repsOrTime": "6 Reps"
+              "repsOrTime": "6 reps por perna"
             },
             {
               "id": "i2_2",
@@ -496,11 +493,11 @@
           [
             {
               "id": "i3_1",
-              "name": "Agachamento Búlgaro (Cada perna)",
+              "name": "Agachamento Búlgaro",
               "videoId": "qHDB5HkOrrs",
               "type": "reps",
               "sets": 4,
-              "repsOrTime": "10 Reps"
+              "repsOrTime": "10 reps por perna"
             },
             {
               "id": "i3_2",

@@ -1,14 +1,15 @@
 -- ============================================================
 -- 369 — SQL de Setup do Supabase (App Calistenia 3-6-9)
 -- Cole no SQL Editor do painel Supabase (supabase.com/dashboard)
--- Lembre-se de deletar ou resetar suas tabelas antigas antes de rodar isso.
+-- Para um banco existente, aplique apenas as migrações em supabase/migrations.
+-- Para um banco novo, execute este arquivo e depois aplique essas migrações.
 -- ============================================================
 
 -- ─── 1. Tabela cali_profiles (complementa auth.users) ─────────
 CREATE TABLE IF NOT EXISTS public.cali_profiles (
   id                  uuid REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   full_name           text,
-  current_day_index   integer DEFAULT 1, -- Vai de 1 a 9
+  current_day_index   integer DEFAULT 1,
   created_at          timestamptz DEFAULT now()
 );
 
@@ -16,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.cali_profiles (
 CREATE TABLE IF NOT EXISTS public.cali_workout_logs (
   id            uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   profile_id    uuid REFERENCES public.cali_profiles(id) ON DELETE CASCADE,
-  day_index     integer NOT NULL, -- O dia que foi concluído (1-9)
+  day_index     integer NOT NULL,
   completed_at  timestamptz DEFAULT now()
 );
 

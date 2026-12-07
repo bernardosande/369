@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   getWorkoutByFocusAndLevel,
+  buildWorkoutPlaylist,
+  getEstimatedWorkoutMinutes,
   getLevelConfig,
   Exercise,
   ExerciseGroup,
@@ -36,32 +38,32 @@ export default function CatalogoClient() {
       </div>
       <div className="flex-1 w-full space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-[11px] font-mono text-brand-orange bg-brand-orange/10 px-2.5 py-1 rounded tracking-wider uppercase">
+          <span className="text-[12px]/[18px] font-mono text-brand-orange bg-brand-orange/10 px-2.5 py-1 rounded tracking-wider uppercase">
             ID: {ex.id}
           </span>
-          <span className="text-[11px] text-white/50 font-mono uppercase bg-white/5 px-2.5 py-1 rounded">
+          <span className="text-[12px]/[18px] text-white/50 font-mono uppercase bg-white/5 px-2.5 py-1 rounded">
             {ex.type === 'time' ? '⏱️ Por Tempo' : '🔄 Por Repetições'}
           </span>
         </div>
 
-        <h3 className="font-display text-2xl text-white tracking-wide">{ex.name}</h3>
+        <h3 className="font-display text-[24px]/[33px] text-white tracking-wide">{ex.name}</h3>
 
-        <div className="flex items-center gap-4 text-sm font-mono text-white/70 bg-white/[0.02] p-3 rounded border border-white/5">
+        <div className="flex items-center gap-4 text-[15px]/[21px] font-mono text-white/70 bg-white/[0.02] p-3 rounded border border-white/5">
           <div><span className="text-white/40">Séries:</span> <strong className="text-white">{ex.sets}x</strong></div>
           <div className="w-px h-4 bg-white/10" />
           <div><span className="text-white/40">Volume/Meta:</span> <strong className="text-brand-orange">{ex.repsOrTime}</strong></div>
         </div>
 
-        <div className="pt-2 flex flex-wrap gap-3 items-center text-xs border-t border-white/5">
+        <div className="pt-2 flex flex-wrap gap-3 items-center text-[12px]/[18px] border-t border-white/5">
           <span className="text-white/40 font-mono">YouTube Video ID:</span>
-          <code className="bg-black/60 border border-white/10 px-2.5 py-1 rounded text-brand-orange font-mono select-all text-[13px]">
+          <code className="bg-black/60 border border-white/10 px-2.5 py-1 rounded text-brand-orange font-mono select-all text-[15px]/[21px]">
             {ex.videoId}
           </code>
           <a
             href={`https://www.youtube.com/watch?v=${ex.videoId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-ghost !px-3 !py-1.5 text-[11px] ml-auto flex items-center gap-1.5 hover:text-brand-orange transition-colors"
+            className="btn-ghost !px-3 !py-1.5 text-[12px]/[18px] ml-auto flex items-center gap-1.5 hover:text-brand-orange transition-colors"
           >
             <span>Assistir no YouTube</span>
             <span>↗</span>
@@ -78,8 +80,8 @@ export default function CatalogoClient() {
       <div className="space-y-4 mb-10">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-brand-orange" />
-          <h3 className="font-display text-lg sm:text-xl uppercase tracking-widest text-white/90">{title}</h3>
-          <span className="text-xs font-mono text-white/40">({allExercises.length} exercícios)</span>
+          <h3 className="font-display text-[18px]/[27px] sm:text-[21px]/[27px] uppercase tracking-widest text-white/90">{title}</h3>
+          <span className="text-[12px]/[18px] font-mono text-white/40">({allExercises.length} exercícios)</span>
         </div>
         <div className="space-y-4">
           {allExercises.map(ex => renderExerciseCard(ex))}
@@ -99,16 +101,16 @@ export default function CatalogoClient() {
           <div className="flex items-center gap-4">
             <button
               onClick={() => router.push('/dashboard')}
-              className="text-white/40 hover:text-white text-xs uppercase tracking-[0.15em] transition-colors flex items-center gap-1"
+              className="text-white/40 hover:text-white text-[12px]/[18px] uppercase tracking-[0.15em] transition-colors flex items-center gap-1"
             >
               ← Voltar ao Painel
             </button>
           </div>
-          <h1 className="brand-logo text-lg sm:text-xl">
-            CALISTENIA<span className="text-brand-orange">369</span> <span className="text-xs text-white/40 font-mono font-normal ml-2">/ CATÁLOGO DE VÍDEOS</span>
+          <h1 className="brand-logo text-[18px]/[27px] sm:text-[21px]/[27px]">
+            CALISTENIA<span className="text-brand-orange">369</span> <span className="text-[12px]/[18px] text-white/40 font-mono font-normal ml-2">/ CATÁLOGO DE VÍDEOS</span>
           </h1>
           <div className="w-24 text-right hidden sm:block">
-            <span className="text-[10px] font-mono text-brand-orange bg-brand-orange/10 px-2 py-1 rounded">ADMIN MODE</span>
+            <span className="text-[12px]/[18px] font-mono text-brand-orange bg-brand-orange/10 px-2 py-1 rounded">ADMIN MODE</span>
           </div>
         </div>
       </header>
@@ -119,13 +121,13 @@ export default function CatalogoClient() {
         {/* Banner de Instruções */}
         <div className="glass-card p-6 sm:p-8 border-l-4 border-l-brand-orange bg-brand-orange/[0.03] mb-10 shadow-lg">
           <div className="flex items-start gap-4">
-            <div className="text-2xl mt-0.5">⚙️</div>
+            <div className="text-[24px]/[33px] mt-0.5">⚙️</div>
             <div className="space-y-2">
-              <h2 className="font-display text-xl text-white tracking-wide">Registro & Auditoria Geral de Treinos</h2>
-              <p className="text-sm text-white/70 leading-relaxed max-w-3xl">
+              <h2 className="font-display text-[21px]/[27px] text-white tracking-wide">Registro & Auditoria Geral de Treinos</h2>
+              <p className="text-[15px]/[24px] text-white/70 max-w-3xl">
                 Aqui você pode auditar e gerenciar todos os treinos em um único ambiente, verificando a execução e se algum vídeo está incorreto.
               </p>
-              <div className="pt-2 text-xs font-mono text-white/80 bg-black/40 p-3 rounded border border-white/5 leading-relaxed">
+              <div className="pt-2 text-[12px]/[18px] font-mono text-white/80 bg-black/40 p-3 rounded border border-white/5">
                 <span className="text-brand-orange font-bold">COMO EDITAR SEM GASTAR TOKENS COM IA:</span><br/>
                 1. Abra o arquivo <code className="text-brand-orange bg-black/60 px-1.5 py-0.5 rounded">data/workouts.json</code> no seu editor de texto.<br/>
                 2. Localize o exercício pelo ID (ex: <code className="text-white">s1_1</code>) ou pelo Nome.<br/>
@@ -137,7 +139,7 @@ export default function CatalogoClient() {
 
         {/* Tabs de Foco */}
         <div className="mb-6">
-          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Foco do Treino</h3>
+          <h3 className="text-[12px]/[18px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Foco do Treino</h3>
           <div className="flex gap-2">
             {FOCUSES.map(focus => {
               const isActive = focus === activeFocus;
@@ -145,14 +147,14 @@ export default function CatalogoClient() {
                 <button
                   key={focus}
                   onClick={() => setActiveFocus(focus)}
-                  className={`px-4 py-3 rounded-lg font-mono text-xs tracking-wider uppercase transition-all flex items-center gap-2 border ${
+                  className={`px-4 py-3 rounded-lg font-mono text-[12px]/[18px] tracking-wider uppercase transition-all flex items-center gap-2 border ${
                     isActive
                       ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
                       : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
                   }`}
                 >
                   <span>{FOCUS_EMOJI[focus]}</span>
-                  <span className="font-display text-sm">{focus}</span>
+                  <span className="font-display text-[15px]/[21px]">{focus}</span>
                 </button>
               );
             })}
@@ -161,7 +163,7 @@ export default function CatalogoClient() {
 
         {/* Tabs de Nível */}
         <div className="mb-8">
-          <h3 className="text-[11px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Nível</h3>
+          <h3 className="text-[12px]/[18px] font-semibold text-white/40 uppercase tracking-[0.2em] mb-3">Nível</h3>
           <div className="flex gap-2">
             {LEVELS.map(level => {
               const config = getLevelConfig(level);
@@ -170,15 +172,17 @@ export default function CatalogoClient() {
                 <button
                   key={level}
                   onClick={() => setActiveLevel(level)}
-                  className={`px-4 py-3 rounded-lg font-mono text-xs tracking-wider uppercase transition-all flex items-center gap-2 border ${
+                  className={`px-4 py-3 rounded-lg font-mono text-[12px]/[18px] tracking-wider uppercase transition-all flex items-center gap-2 border ${
                     isActive
                       ? 'bg-brand-orange text-black border-brand-orange font-bold shadow-orange-glow'
                       : 'bg-white/[0.02] text-white/60 border-brand-border hover:border-white/20 hover:text-white'
                   }`}
                 >
                   <span>{LEVEL_EMOJI[level]}</span>
-                  <span className="font-display text-sm">{config.label}</span>
-                  <span className={`text-[10px] ${isActive ? 'text-black/60' : 'text-white/30'}`}>~{config.targetMinutes}min</span>
+                  <span className="font-display text-[15px]/[21px]">{config.label}</span>
+                  <span className={`text-[12px] leading-[15px] ${isActive ? 'text-black/60' : 'text-white/60'}`}>
+                    ~{getEstimatedWorkoutMinutes(buildWorkoutPlaylist(getWorkoutByFocusAndLevel(activeFocus, level)))} min
+                  </span>
                 </button>
               );
             })}
@@ -189,11 +193,11 @@ export default function CatalogoClient() {
         <div className="mb-8 pb-6 border-b border-brand-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="section-tag">Auditando</span>
-            <h2 className="font-display text-3xl sm:text-4xl text-gradient-orange">
+            <h2 className="font-display text-[30px]/[36px] sm:text-[36px]/[42px] text-gradient-orange">
               {currentDay.title}
             </h2>
           </div>
-          <div className="flex gap-4 font-mono text-xs text-white/50 bg-white/[0.02] px-4 py-2 rounded border border-white/5">
+          <div className="flex gap-4 font-mono text-[12px]/[18px] text-white/50 bg-white/[0.02] px-4 py-2 rounded border border-white/5">
             <div>Foco: <strong className="text-white">{currentDay.focus}</strong></div>
             <div>•</div>
             <div>Nível: <strong className="text-white">{levelConfig.label}</strong></div>
