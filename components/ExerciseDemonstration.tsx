@@ -17,6 +17,16 @@ const SQUAT: Animation3D = { sheet: 'squat', hold: false, pace: 3 }
 const BULGARIAN: Animation3D = { sheet: 'bulgarian', hold: false, pace: 3 }
 const BRIDGE: Animation3D = { sheet: 'bridge', hold: false, pace: 3 }
 const WALL_SIT: Animation3D = { sheet: 'wallsit', hold: true, pace: 20 }
+const CALF_RAISE: Animation3D = { sheet: 'calfraise', hold: false, pace: 2.5 }
+const JUMPING_JACK: Animation3D = { sheet: 'jumpingjack', hold: false, pace: 1.5 }
+const HIGH_KNEES: Animation3D = { sheet: 'highknees', hold: false, pace: 1.2 }
+const MARCH: Animation3D = { sheet: 'march', hold: false, pace: 1.8 }
+const BURPEE: Animation3D = { sheet: 'burpee', hold: false, pace: 3 }
+const SHADOW_BOX: Animation3D = { sheet: 'shadowbox', hold: false, pace: 1.6 }
+const SHOULDER_ROLL: Animation3D = { sheet: 'shoulderroll', hold: false, pace: 2.5 }
+const THORACIC: Animation3D = { sheet: 'thoracic', hold: false, pace: 3 }
+const PEC_STRETCH: Animation3D = { sheet: 'pecstretch', hold: true, pace: 15 }
+const CHILD_POSE: Animation3D = { sheet: 'childpose', hold: true, pace: 20 }
 
 // Exercícios com animação 3D própria. Os demais continuam no vídeo do YouTube.
 const ANIMATIONS: Record<string, Animation3D> = {
@@ -54,6 +64,35 @@ const ANIMATIONS: Record<string, Animation3D> = {
   i1_5: WALL_SIT,
   i2_3: WALL_SIT,
   i3_3: WALL_SIT,
+  i1_4: CALF_RAISE,
+  i2_4: CALF_RAISE,
+  i3_4: CALF_RAISE,
+  c1_1: MARCH,
+  c1_2: { sheet: 'stepjack', hold: false, pace: 2 },
+  c1_3: SHADOW_BOX,
+  c1_4: { sheet: 'kneeraise', hold: false, pace: 2 },
+  c2_1: JUMPING_JACK,
+  c2_3: BURPEE,
+  c2_4: HIGH_KNEES,
+  c2_5: SHADOW_BOX,
+  c3_1: JUMPING_JACK,
+  c3_3: BURPEE,
+  c3_4: HIGH_KNEES,
+  c3_5: SHADOW_BOX,
+  w_u1: SHOULDER_ROLL,
+  w_u2: THORACIC,
+  w_u3: { sheet: 'armcircle', hold: false, pace: 2.5 },
+  w_l1: { sheet: 'hipcircle', hold: false, pace: 3 },
+  w_l3: { sheet: 'legswing', hold: false, pace: 2.5 },
+  w_c1: SHOULDER_ROLL,
+  w_c2: THORACIC,
+  w_c3: MARCH,
+  cd_u1: PEC_STRETCH,
+  cd_u2: CHILD_POSE,
+  cd_l1: { sheet: 'hamstring', hold: true, pace: 15 },
+  cd_l2: { sheet: 'quadstretch', hold: true, pace: 15 },
+  cd_c1: PEC_STRETCH,
+  cd_c2: CHILD_POSE,
 }
 
 export function getAnimation(exerciseId: string): Animation3D | undefined {
