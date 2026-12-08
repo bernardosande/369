@@ -552,7 +552,7 @@ export default function DashboardClient({ user, profile }: Props) {
         {renderWorkoutTop(label)}
         <div className="flex flex-1 flex-col gap-[18px] pt-[18px] lg:grid lg:grid-cols-[1fr_432px] lg:items-center lg:gap-[72px] lg:pt-[48px]">
           <div className="flex flex-col gap-[18px] lg:gap-[24px]">
-            <ExerciseDemonstration key={exercise.id} exercise={exercise} />
+            <ExerciseDemonstration key={exercise.id} exercise={exercise} duringWorkout />
             <div className="flex flex-col items-center gap-[9px] text-center lg:items-start lg:text-left">
               <h1 className="t-titulo">{exercise.name}</h1>
               <p className="t-valor flex gap-[12px]">

@@ -99,11 +99,17 @@ export function getAnimation(exerciseId: string): Animation3D | undefined {
   return ANIMATIONS[exerciseId]
 }
 
-export function ExerciseDemonstration({ exercise }: { exercise: Exercise }) {
+export function ExerciseDemonstration({
+  exercise,
+  duringWorkout = false,
+}: {
+  exercise: Exercise
+  duringWorkout?: boolean
+}) {
   const [failed, setFailed] = useState(false)
   const animation = ANIMATIONS[exercise.id]
 
   if (!animation || failed) return <YouTubeEmbed videoId={exercise.videoId} title={exercise.name} />
 
-  return <ExerciseAnimation animation={animation} name={exercise.name} onError={() => setFailed(true)} />
+  return <ExerciseAnimation animation={animation} name={exercise.name} duringWorkout={duringWorkout} onError={() => setFailed(true)} />
 }

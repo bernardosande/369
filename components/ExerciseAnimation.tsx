@@ -17,8 +17,8 @@ const COLUMNS = 4
 const ENTRY_SECONDS = 1
 const EXIT_SECONDS = 1
 
-function frameAt(animation: Animation3D, seconds: number) {
-  if (animation.hold) {
+function frameAt(animation: Animation3D, seconds: number, duringWorkout: boolean) {
+  if (animation.hold && !duringWorkout) {
     const cycle = ENTRY_SECONDS + animation.pace + EXIT_SECONDS
     const t = seconds % cycle
     if (t < ENTRY_SECONDS) return Math.floor((24 * t) / ENTRY_SECONDS)
@@ -33,10 +33,12 @@ function frameAt(animation: Animation3D, seconds: number) {
 export function ExerciseAnimation({
   animation,
   name,
+  duringWorkout = false,
   onError,
 }: {
   animation: Animation3D
   name: string
+  duringWorkout?: boolean
   onError: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -46,7 +48,10 @@ export function ExerciseAnimation({
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
-    if (!canvas || !context) return
+    if (!canvas || !context) {
+      onErrorRef.current()
+      return
+    }
 
     let cancelled = false
     let request = 0
@@ -76,7 +81,7 @@ export function ExerciseAnimation({
         }
         const start = performance.now()
         const tick = (now: number) => {
-          draw(frameAt(animation, (now - start) / 1000))
+          draw(frameAt(animation, (now - start) / 1000, duringWorkout))
           request = requestAnimationFrame(tick)
         }
         request = requestAnimationFrame(tick)
@@ -89,7 +94,7 @@ export function ExerciseAnimation({
       cancelled = true
       cancelAnimationFrame(request)
     }
-  }, [animation])
+  }, [animation, duringWorkout])
 
   return (
     <figure className="relative overflow-hidden rounded-[18px] bg-brand-gray">
