@@ -14,7 +14,7 @@ import {
   PlaylistItem,
   WorkoutLevel,
 } from '@/lib/workouts';
-import { readWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
+import { readWorkoutDraft, tickWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
 import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration';
 import { AnimationFrame } from '@/components/ExerciseAnimation';
 import { Timer } from '@/components/Timer';
@@ -58,6 +58,17 @@ type Props = {
 }
 
 type Completion = { completed_at: string; next_day_index: number }
+
+// What was prescribed in the workout, in playlist order, to keep in the history
+function prescribedExercises(day: number, level: WorkoutLevel) {
+  const seen = new Set<string>()
+  return buildWorkoutPlaylist(getWorkoutByDay(day, level), level).flatMap(item => {
+    if (item.type !== 'exercise' || seen.has(`${item.phase}:${item.exercise.id}`)) return []
+    seen.add(`${item.phase}:${item.exercise.id}`)
+    const { id, name, sets, repsOrTime } = item.exercise
+    return [{ phase: item.phase, id, name, sets, repsOrTime }]
+  })
+}
 
 const LEVELS: WorkoutLevel[] = [1, 2, 3]
 const PHASE_LABEL: Record<PlaylistItem['phase'], string> = {
@@ -198,7 +209,12 @@ export default function DashboardClient({ user, profile }: Props) {
     setSaveError(false)
     try {
       const { data, error } = await supabase
-        .rpc('complete_cali_workout', { p_day_index: pending.day })
+        .rpc('complete_cali_workout', {
+          p_day_index: pending.day,
+          p_level: pending.level,
+          p_duration_seconds: Math.min(Math.round((pending.elapsedMs ?? 0) / 1000), 86400),
+          p_exercises: prescribedExercises(pending.day, pending.level),
+        })
         .single<Completion>()
       if (error || !data) {
         setSaveError(true)
@@ -232,9 +248,9 @@ export default function DashboardClient({ user, profile }: Props) {
       soundEffects.playFinish();
     }
     if (currentStepIndex < playlist.length - 1) {
-      updateDraft({ ...playing, step: playing.step + 1 })
+      updateDraft({ ...tickWorkoutDraft(playing), step: playing.step + 1 })
     } else {
-      const pending = { ...playing, pending: true }
+      const pending = { ...tickWorkoutDraft(playing), pending: true }
       updateDraft(pending)
       void handleFinishDay(pending)
     }
@@ -243,12 +259,12 @@ export default function DashboardClient({ user, profile }: Props) {
   const goBack = () => {
     const playing = draftRef.current
     if (!playing || playing.pending || playing.step !== currentStepIndex) return
-    updateDraft(playing.step > 0 ? { ...playing, step: playing.step - 1 } : null)
+    updateDraft(playing.step > 0 ? { ...tickWorkoutDraft(playing), step: playing.step - 1 } : null)
   };
 
   const startWorkout = () => {
     if (!hasRestoredDraft || draftRef.current) return
-    updateDraft({ day: currentDayIndex, level: selectedLevel, step: 0, pending: false })
+    updateDraft({ day: currentDayIndex, level: selectedLevel, step: 0, pending: false, elapsedMs: 0, tickAt: Date.now() })
   };
 
   const exitWorkout = () => {
@@ -427,7 +443,7 @@ export default function DashboardClient({ user, profile }: Props) {
               </div>
             ))}
             <p className="t-corpo text-white/50">
-              Descanso de {levelConfig.restBetweenSets} s entre séries e {levelConfig.restBetweenBlocks} s entre blocos.
+              Treino principal em circuito: descanso de {levelConfig.restBetweenSets} s entre exercícios e {levelConfig.restBetweenBlocks} s entre voltas.
             </p>
           </div>
         </section>

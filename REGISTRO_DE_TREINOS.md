@@ -22,7 +22,9 @@ O app possui 3 focos de treino (**Superiores**, **Inferiores**, **Cardio**) que 
 
 O painel e o catálogo calculam o tempo estimado com base nos exercícios e descansos de cada sessão. Séries por repetição entram na estimativa com 45 segundos por série.
 
-| Nível | Emoji | Descanso entre séries | Descanso entre blocos |
+O treino principal roda em circuito. Cada volta passa uma vez por todos os exercícios, e as voltas se repetem até completar as séries de cada exercício. Quem tem menos séries sai das últimas voltas.
+
+| Nível | Emoji | Descanso entre exercícios | Descanso entre voltas |
 |---|---|---|---|
 | **Iniciante** | 🟢 | 20 s | 45 s |
 | **Intermediário** | 🟡 | 15 s | 30 s |

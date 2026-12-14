@@ -125,7 +125,7 @@ export function buildWorkoutPlaylist(day: WorkoutDay, level?: WorkoutLevel): Pla
       if (next) {
         playlist.push({
           type: 'rest',
-          duration: next.groupIndex === groupIndex ? restSets : restBlocks,
+          duration: next.groupIndex === groupIndex && next.currentSet === currentSet ? restSets : restBlocks,
           nextExerciseName: next.exercise.name,
           phase
         });
@@ -146,9 +146,9 @@ export function buildWorkoutPlaylist(day: WorkoutDay, level?: WorkoutLevel): Pla
     }
   }
 
-  // 2. Workout
+  // 2. Workout: one circuit through every exercise per round
   if (day.exercises.length > 0) {
-    addPhase(day.exercises, 'workout');
+    addPhase([day.exercises.flat()], 'workout');
     if (day.cooldown.length > 0) {
       playlist.push({
         type: 'rest',
