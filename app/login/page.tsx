@@ -34,11 +34,12 @@ export default function LoginPage() {
             : 'Não foi possível conectar ao servidor. Tente de novo em alguns minutos.'
       setMessage({ type: 'error', text })
       setWrongPassword(error.code === 'invalid_credentials')
+      setLoading(false)
     } else {
+      // The button stays locked until the dashboard opens, so a second tap does not log in again
       router.push('/dashboard')
       router.refresh()
     }
-    setLoading(false)
   }
 
   async function handleCadastro(e: React.FormEvent) {

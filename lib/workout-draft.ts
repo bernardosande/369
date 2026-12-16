@@ -8,6 +8,8 @@ export type WorkoutDraft = {
   // Active time, counted step by step so a long pause does not inflate it
   elapsedMs?: number
   tickAt?: number
+  // When this copy was written, to pick the newest between the browser and the server
+  savedAt?: number
 }
 
 const MAX_STEP_MS = 10 * 60 * 1000
@@ -18,18 +20,24 @@ export function tickWorkoutDraft(draft: WorkoutDraft, now = Date.now()): Workout
   return { ...draft, elapsedMs: (draft.elapsedMs ?? 0) + spent, tickAt: now }
 }
 
+// Accepts a saved draft only if it is well formed and belongs to the day the student is on.
+export function parseWorkoutDraft(value: unknown, activeDay: number): WorkoutDraft | null {
+  const draft = value as WorkoutDraft | null
+  if (!draft || typeof draft !== 'object' || !Number.isInteger(draft.day) || draft.day < 1 ||
+      ![1, 2, 3].includes(draft.level) || !Number.isInteger(draft.step) || draft.step < 0 ||
+      typeof draft.pending !== 'boolean' ||
+      (draft.elapsedMs !== undefined && !(Number.isFinite(draft.elapsedMs) && draft.elapsedMs >= 0)) ||
+      (draft.tickAt !== undefined && !Number.isFinite(draft.tickAt)) ||
+      (draft.savedAt !== undefined && !Number.isFinite(draft.savedAt)) ||
+      (draft.day !== activeDay && !(draft.pending && draft.day < activeDay))) {
+    return null
+  }
+  return draft
+}
+
 export function readWorkoutDraft(userId: string, activeDay: number): WorkoutDraft | null {
   try {
-    const value = JSON.parse(localStorage.getItem(`369:workout:${userId}`) ?? 'null')
-    if (!value || !Number.isInteger(value.day) || value.day < 1 ||
-        ![1, 2, 3].includes(value.level) || !Number.isInteger(value.step) || value.step < 0 ||
-        typeof value.pending !== 'boolean' ||
-        (value.elapsedMs !== undefined && !(Number.isFinite(value.elapsedMs) && value.elapsedMs >= 0)) ||
-        (value.tickAt !== undefined && !Number.isFinite(value.tickAt)) ||
-        (value.day !== activeDay && !(value.pending && value.day < activeDay))) {
-      return null
-    }
-    return value
+    return parseWorkoutDraft(JSON.parse(localStorage.getItem(`369:workout:${userId}`) ?? 'null'), activeDay)
   } catch {
     return null
   }

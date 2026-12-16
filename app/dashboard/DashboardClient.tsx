@@ -14,7 +14,7 @@ import {
   PlaylistItem,
   WorkoutLevel,
 } from '@/lib/workouts';
-import { readWorkoutDraft, tickWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
+import { parseWorkoutDraft, readWorkoutDraft, tickWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
 import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration';
 import { AnimationFrame } from '@/components/ExerciseAnimation';
 import { Timer } from '@/components/Timer';
@@ -50,6 +50,7 @@ type Profile = {
   id: string
   full_name: string | null
   current_day_index: number
+  workout_draft?: unknown
 }
 
 type Props = {
@@ -89,6 +90,7 @@ export default function DashboardClient({ user, profile }: Props) {
   const [completion, setCompletion] = useState<Completion | null>(null)
   const [savedNextDay, setSavedNextDay] = useState(1)
   const savingRef = useRef(false)
+  const syncRef = useRef<Promise<unknown>>(Promise.resolve())
   const [isFinishing, setIsFinishing] = useState(false)
   const [saveError, setSaveError] = useState(false)
   const [selectedLevel, setSelectedLevel] = useState<WorkoutLevel>(1)
@@ -136,8 +138,12 @@ export default function DashboardClient({ user, profile }: Props) {
 
   useEffect(() => {
     if (hasRestoredDraft) return
-    const saved = readWorkoutDraft(user.id, activeDay)
+    // The newest copy wins: this browser's or the server's (another device, or a browser that lost its data)
+    const local = readWorkoutDraft(user.id, activeDay)
+    const online = parseWorkoutDraft(profile?.workout_draft, activeDay)
+    const saved = online && (online.savedAt ?? 0) > (local?.savedAt ?? 0) ? online : local
     if (saved) {
+      if (saved === online) writeWorkoutDraft(user.id, saved)
       const steps = buildWorkoutPlaylist(getWorkoutByDay(saved.day, saved.level))
       const restored = { ...saved, step: Math.min(saved.step, steps.length - 1) }
       draftRef.current = restored
@@ -146,7 +152,7 @@ export default function DashboardClient({ user, profile }: Props) {
       setRestoredStep(true)
     }
     setHasRestoredDraft(true)
-  }, [activeDay, hasRestoredDraft, user.id])
+  }, [activeDay, hasRestoredDraft, user.id, profile?.workout_draft])
 
   // Busca histórico de treinos concluídos no Supabase
   useEffect(() => {
@@ -195,11 +201,22 @@ export default function DashboardClient({ user, profile }: Props) {
     router.refresh()
   }
 
+  // Copies the workout in progress to the server, one request at a time so an older step never overwrites a newer one.
+  // A pending (finished) workout is not sent: completing the day clears the server copy.
+  const saveDraftOnline = (next: WorkoutDraft | null) => {
+    if (next?.pending) return
+    syncRef.current = syncRef.current
+      .then(() => supabase.from('cali_profiles').update({ workout_draft: next }).eq('id', user.id))
+      .catch(() => undefined)
+  }
+
   const updateDraft = (next: WorkoutDraft | null) => {
-    draftRef.current = next
+    const stamped = next && { ...next, savedAt: Date.now() }
+    draftRef.current = stamped
     setRestoredStep(false)
-    writeWorkoutDraft(user.id, next)
-    setDraft(next)
+    writeWorkoutDraft(user.id, stamped)
+    saveDraftOnline(stamped)
+    setDraft(stamped)
   }
 
   const handleFinishDay = async (pending: WorkoutDraft) => {
@@ -208,6 +225,7 @@ export default function DashboardClient({ user, profile }: Props) {
     setIsFinishing(true)
     setSaveError(false)
     try {
+      await Promise.race([syncRef.current, new Promise(resolve => setTimeout(resolve, 3000))])
       const { data, error } = await supabase
         .rpc('complete_cali_workout', {
           p_day_index: pending.day,
