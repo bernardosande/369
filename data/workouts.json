@@ -25,7 +25,7 @@
         {
           "id": "w_u1",
           "name": "Mobilidade de Ombros",
-          "videoId": "Na765G7QK5U",
+          "videoId": "X7NtgY9kCCM",
           "type": "time",
           "sets": 1,
           "repsOrTime": "60 SEGS",
@@ -34,7 +34,7 @@
         {
           "id": "w_u2",
           "name": "Rotação Torácica",
-          "videoId": "EHZJns1bXPM",
+          "videoId": "3jzrkgm2NZc",
           "type": "reps",
           "sets": 1,
           "repsOrTime": "10 reps por lado"
@@ -42,7 +42,7 @@
         {
           "id": "w_u3",
           "name": "Circundução de Braços",
-          "videoId": "eY_fHyJKIdU",
+          "videoId": "UVMEnIaY8aU",
           "type": "time",
           "sets": 1,
           "repsOrTime": "30 SEGS",
@@ -55,7 +55,7 @@
         {
           "id": "w_l1",
           "name": "Mobilidade de Quadril",
-          "videoId": "m51AZSXMvEA",
+          "videoId": "dxyY9WdNThE",
           "type": "time",
           "sets": 1,
           "repsOrTime": "60 SEGS",
@@ -64,7 +64,7 @@
         {
           "id": "w_l2",
           "name": "Agachamento Livre (Leve)",
-          "videoId": "t2Mq_ViU23E",
+          "videoId": "l83R5PblSMA",
           "type": "reps",
           "sets": 1,
           "repsOrTime": "15 Reps"
@@ -85,7 +85,7 @@
         {
           "id": "w_c1",
           "name": "Mobilidade de Ombros",
-          "videoId": "Na765G7QK5U",
+          "videoId": "X7NtgY9kCCM",
           "type": "time",
           "sets": 1,
           "repsOrTime": "60 SEGS",
@@ -94,7 +94,7 @@
         {
           "id": "w_c2",
           "name": "Rotação Torácica",
-          "videoId": "EHZJns1bXPM",
+          "videoId": "3jzrkgm2NZc",
           "type": "reps",
           "sets": 1,
           "repsOrTime": "10 reps por lado"
@@ -102,7 +102,7 @@
         {
           "id": "w_c3",
           "name": "Marcha Estacionária",
-          "videoId": "SPOpvcwcD9o",
+          "videoId": "-aQbL65YHR0",
           "type": "time",
           "sets": 1,
           "repsOrTime": "30 SEGS",
@@ -139,7 +139,7 @@
         {
           "id": "cd_l1",
           "name": "Alongamento Posterior de Coxa",
-          "videoId": "jDFH__6aRGQ",
+          "videoId": "0e56B0v4g7Y",
           "type": "time",
           "sets": 1,
           "repsOrTime": "60 SEGS",
@@ -198,7 +198,7 @@
             {
               "id": "s1_2",
               "name": "Flexão Inclinada (Mesa/Banco)",
-              "videoId": "4dF1DOWzf20",
+              "videoId": "yAbg3_pJKvw",
               "type": "reps",
               "sets": 3,
               "repsOrTime": "6 Reps"
@@ -217,7 +217,7 @@
             {
               "id": "s1_4",
               "name": "Prancha na Parede",
-              "videoId": "OCqGFDs3gfU",
+              "videoId": "3ZRCc_B-6H4",
               "type": "time",
               "sets": 3,
               "repsOrTime": "20 SEGS",
@@ -228,7 +228,7 @@
             {
               "id": "s1_5",
               "name": "Retração Escapular em Pé",
-              "videoId": "JObYtU7Y7ag",
+              "videoId": "UHlhyti-RBQ",
               "type": "reps",
               "sets": 2,
               "repsOrTime": "10 Reps"
@@ -262,7 +262,7 @@
             {
               "id": "s2_2",
               "name": "Flexão Joelho",
-              "videoId": "CMMIgELFtiI",
+              "videoId": "c76yhhPsUo8",
               "type": "reps",
               "sets": 3,
               "repsOrTime": "8 reps"
@@ -327,7 +327,7 @@
             {
               "id": "s3_2",
               "name": "Flexão Joelho",
-              "videoId": "CMMIgELFtiI",
+              "videoId": "c76yhhPsUo8",
               "type": "reps",
               "sets": 4,
               "repsOrTime": "12 reps"
@@ -412,7 +412,7 @@
             {
               "id": "i1_4",
               "name": "Panturrilha em Pé",
-              "videoId": "RHJIiWflo_s",
+              "videoId": "_5R7wFS6l9o",
               "type": "reps",
               "sets": 2,
               "repsOrTime": "12 Reps"
@@ -448,7 +448,7 @@
             {
               "id": "i2_2",
               "name": "Agachamento Normal",
-              "videoId": "FcQ77QxcotE",
+              "videoId": "l83R5PblSMA",
               "type": "reps",
               "sets": 3,
               "repsOrTime": "8 Reps"
@@ -467,7 +467,7 @@
             {
               "id": "i2_4",
               "name": "Panturrilha em Pé",
-              "videoId": "RHJIiWflo_s",
+              "videoId": "_5R7wFS6l9o",
               "type": "reps",
               "sets": 3,
               "repsOrTime": "18 Reps"
@@ -502,7 +502,7 @@
             {
               "id": "i3_2",
               "name": "Agachamento Normal",
-              "videoId": "FcQ77QxcotE",
+              "videoId": "l83R5PblSMA",
               "type": "reps",
               "sets": 4,
               "repsOrTime": "12 Reps"
@@ -521,7 +521,7 @@
             {
               "id": "i3_4",
               "name": "Panturrilha em Pé",
-              "videoId": "RHJIiWflo_s",
+              "videoId": "_5R7wFS6l9o",
               "type": "reps",
               "sets": 3,
               "repsOrTime": "25 Reps"
@@ -550,7 +550,7 @@
             {
               "id": "c1_1",
               "name": "Marcha Estacionária",
-              "videoId": "SPOpvcwcD9o",
+              "videoId": "-aQbL65YHR0",
               "type": "time",
               "sets": 3,
               "repsOrTime": "30 SEGS",
@@ -559,7 +559,7 @@
             {
               "id": "c1_2",
               "name": "Step Jack (Polichinelo sem Salto)",
-              "videoId": "ov_GegSP7gY",
+              "videoId": "JHdVMkRBuRA",
               "type": "time",
               "sets": 3,
               "repsOrTime": "20 SEGS",
@@ -590,7 +590,7 @@
             {
               "id": "c1_5",
               "name": "Toque Calcanhar Alternado",
-              "videoId": "Eerfi7WaiDE",
+              "videoId": "9bR-elyolBQ",
               "type": "time",
               "sets": 2,
               "repsOrTime": "20 SEGS",
@@ -628,7 +628,7 @@
             {
               "id": "c2_3",
               "name": "Burpee (sem flexão)",
-              "videoId": "68XOZKsvF5M",
+              "videoId": "FIY4fAsEkaI",
               "type": "time",
               "sets": 3,
               "repsOrTime": "20 SEGS",
@@ -686,7 +686,7 @@
             {
               "id": "c3_3",
               "name": "Burpee (sem flexão)",
-              "videoId": "68XOZKsvF5M",
+              "videoId": "FIY4fAsEkaI",
               "type": "time",
               "sets": 3,
               "repsOrTime": "30 SEGS",

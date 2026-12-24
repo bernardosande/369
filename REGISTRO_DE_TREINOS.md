@@ -39,10 +39,10 @@ O treino principal roda em circuito. Cada volta passa uma vez por todos os exerc
 | ID | Exercício | Tipo | Séries | Meta / Tempo | ID do Vídeo | Link Direto |
 |---|---|---|---|---|---|---|
 | `s1_1` | Flexão na Parede | Reps | 3x | 10 Reps | `a6YHbXD2XlU` | [▶️ YouTube](https://www.youtube.com/watch?v=a6YHbXD2XlU) |
-| `s1_2` | Flexão Inclinada (Mesa/Banco) | Reps | 3x | 6 Reps | `4dF1DOWzf20` | [▶️ YouTube](https://www.youtube.com/watch?v=4dF1DOWzf20) |
+| `s1_2` | Flexão Inclinada (Mesa/Banco) | Reps | 3x | 6 Reps | `yAbg3_pJKvw` | [▶️ YouTube](https://www.youtube.com/watch?v=yAbg3_pJKvw) |
 | `s1_3` | Prancha com Joelhos | Tempo | 3x | 20 SEGS | `ynUw0YsrmUo` | [▶️ YouTube](https://www.youtube.com/watch?v=ynUw0YsrmUo) |
-| `s1_4` | Prancha na Parede | Tempo | 3x | 20 SEGS | `v9LABVJ4MVA` | [▶️ YouTube](https://www.youtube.com/watch?v=v9LABVJ4MVA) |
-| `s1_5` | Retração Escapular em Pé | Reps | 2x | 10 Reps | `JObYtU7Y7ag` | [▶️ YouTube](https://www.youtube.com/watch?v=JObYtU7Y7ag) |
+| `s1_4` | Prancha na Parede | Tempo | 3x | 20 SEGS | `3ZRCc_B-6H4` | [▶️ YouTube](https://www.youtube.com/watch?v=3ZRCc_B-6H4) |
+| `s1_5` | Retração Escapular em Pé | Reps | 2x | 10 Reps | `UHlhyti-RBQ` | [▶️ YouTube](https://www.youtube.com/watch?v=UHlhyti-RBQ) |
 | `s1_6` | Elevação Lateral de Braços | Tempo | 2x | 15 SEGS | `FeJP4E4Z_nY` | [▶️ YouTube](https://www.youtube.com/watch?v=FeJP4E4Z_nY) |
 
 ### 🟡 Intermediário
@@ -50,7 +50,7 @@ O treino principal roda em circuito. Cada volta passa uma vez por todos os exerc
 | ID | Exercício | Tipo | Séries | Meta / Tempo | ID do Vídeo | Link Direto |
 |---|---|---|---|---|---|---|
 | `s2_1` | Flexão | Reps | 3x | 6 reps | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
-| `s2_2` | Flexão Joelho | Reps | 3x | 8 reps | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
+| `s2_2` | Flexão Joelho | Reps | 3x | 8 reps | `c76yhhPsUo8` | [▶️ YouTube](https://www.youtube.com/watch?v=c76yhhPsUo8) |
 | `s2_3` | Prancha Alta | Tempo | 3x | 30 SEGS | `v9LABVJ4MVA` | [▶️ YouTube](https://www.youtube.com/watch?v=v9LABVJ4MVA) |
 | `s2_4` | Prancha Baixa | Tempo | 3x | 30 SEGS | `ynUw0YsrmUo` | [▶️ YouTube](https://www.youtube.com/watch?v=ynUw0YsrmUo) |
 | `s2_5` | Prancha Lateral (E) | Tempo | 2x | 20 SEGS | `_rdfj379B48` | [▶️ YouTube](https://www.youtube.com/watch?v=_rdfj379B48) |
@@ -61,7 +61,7 @@ O treino principal roda em circuito. Cada volta passa uma vez por todos os exerc
 | ID | Exercício | Tipo | Séries | Meta / Tempo | ID do Vídeo | Link Direto |
 |---|---|---|---|---|---|---|
 | `s3_1` | Flexão | Reps | 4x | 10 reps | `edxiJ-s1GA0` | [▶️ YouTube](https://www.youtube.com/watch?v=edxiJ-s1GA0) |
-| `s3_2` | Flexão Joelho | Reps | 4x | 12 reps | `CMMIgELFtiI` | [▶️ YouTube](https://www.youtube.com/watch?v=CMMIgELFtiI) |
+| `s3_2` | Flexão Joelho | Reps | 4x | 12 reps | `c76yhhPsUo8` | [▶️ YouTube](https://www.youtube.com/watch?v=c76yhhPsUo8) |
 | `s3_3` | Prancha Alta | Tempo | 2x | 60 SEGS | `v9LABVJ4MVA` | [▶️ YouTube](https://www.youtube.com/watch?v=v9LABVJ4MVA) |
 | `s3_4` | Prancha Baixa | Tempo | 2x | 60 SEGS | `ynUw0YsrmUo` | [▶️ YouTube](https://www.youtube.com/watch?v=ynUw0YsrmUo) |
 | `s3_5` | Prancha Lateral (E) | Tempo | 3x | 30 SEGS | `_rdfj379B48` | [▶️ YouTube](https://www.youtube.com/watch?v=_rdfj379B48) |
