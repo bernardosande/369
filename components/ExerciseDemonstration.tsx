@@ -25,8 +25,8 @@ const BURPEE: Animation3D = { sheet: 'burpee', hold: false, pace: 2.5 }
 const SHADOW_BOX: Animation3D = { sheet: 'shadowbox', hold: false, pace: 2.2 }
 const SHOULDER_ROLL: Animation3D = { sheet: 'shoulderroll', hold: false, pace: 2.5 }
 const THORACIC: Animation3D = { sheet: 'thoracic', hold: false, pace: 3 }
-const PEC_STRETCH: Animation3D = { sheet: 'pecstretch', hold: true, pace: 6 }
-const CHILD_POSE: Animation3D = { sheet: 'childpose', hold: true, pace: 6 }
+const PEC_STRETCH: Animation3D = { sheet: 'pecstretch', hold: true, pace: 8 }
+const CHILD_POSE: Animation3D = { sheet: 'childpose', hold: true, pace: 8 }
 
 // Exercícios com animação 3D própria. Os demais continuam no vídeo do YouTube.
 const ANIMATIONS: Record<string, Animation3D> = {
@@ -89,8 +89,8 @@ const ANIMATIONS: Record<string, Animation3D> = {
   w_c3: MARCH,
   cd_u1: PEC_STRETCH,
   cd_u2: CHILD_POSE,
-  cd_l1: { sheet: 'hamstring', hold: true, pace: 6 },
-  cd_l2: { sheet: 'quadstretch', hold: true, pace: 6 },
+  cd_l1: { sheet: 'hamstring', hold: true, pace: 8 },
+  cd_l2: { sheet: 'quadstretch', hold: true, pace: 8 },
   cd_c1: PEC_STRETCH,
   cd_c2: CHILD_POSE,
 }
