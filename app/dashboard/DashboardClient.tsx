@@ -17,6 +17,7 @@ import {
 import { parseWorkoutDraft, readWorkoutDraft, tickWorkoutDraft, writeWorkoutDraft, type WorkoutDraft } from '@/lib/workout-draft'
 import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration';
 import { AnimationFrame } from '@/components/ExerciseAnimation';
+import { CharacterPicker } from '@/components/CharacterPicker';
 import { Timer } from '@/components/Timer';
 import { Glow, Icon, IconButton, Logo, Notice } from '@/components/ui';
 import {
@@ -34,6 +35,7 @@ import {
   type ShareInfo,
 } from '@/components/progress';
 import { listVolume, parseVolume, setVolume } from '@/lib/volume';
+import { useCharacter } from '@/lib/character';
 import { soundEffects } from '@/lib/audio';
 import {
   setVoiceMuted,
@@ -100,6 +102,7 @@ export default function DashboardClient({ user, profile }: Props) {
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const today = useToday()
+  const character = useCharacter()
 
   // ── Data ─────────────────────────────────────────────────
   const activeDay = Math.max(profile?.current_day_index || 1, savedNextDay)
@@ -345,6 +348,7 @@ export default function DashboardClient({ user, profile }: Props) {
                   <button type="button" role="menuitem" onClick={() => router.push('/catalogo')} className="t-destaque rounded-[6px] p-[12px] text-left hover:bg-white/[0.04]">
                     Catálogo de exercícios
                   </button>
+                  <CharacterPicker />
                   <button type="button" role="menuitem" onClick={handleLogout} className="t-destaque rounded-[6px] p-[12px] text-left text-white/70 hover:bg-white/[0.04]">
                     Sair
                   </button>
@@ -544,7 +548,7 @@ export default function DashboardClient({ user, profile }: Props) {
     if (currentItem.type === 'rest') {
       const nextItem = playlist.slice(currentStepIndex + 1).find(item => item.type === 'exercise')
       const nextExercise = nextItem?.type === 'exercise' ? nextItem.exercise : null
-      const nextAnimation = nextExercise ? getAnimation(nextExercise.id) : undefined
+      const nextAnimation = nextExercise ? getAnimation(nextExercise.id, character) : undefined
       return (
         <div className="page flex min-h-[100dvh] flex-col pb-[30px] pt-[18px] lg:pb-[48px]">
           {renderWorkoutTop('Descanso')}

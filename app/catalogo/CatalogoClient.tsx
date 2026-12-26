@@ -13,6 +13,7 @@ import {
 import { ExerciseDemonstration, getAnimation } from '@/components/ExerciseDemonstration'
 import { AnimationFrame } from '@/components/ExerciseAnimation'
 import { IconButton, Logo } from '@/components/ui'
+import { useCharacter } from '@/lib/character'
 import { listVolume } from '@/lib/volume'
 
 const FOCUSES: WorkoutFocus[] = ['Superiores', 'Inferiores', 'Cardio'];
@@ -38,6 +39,7 @@ export default function CatalogoClient() {
   const [activeFocus, setActiveFocus] = useState<WorkoutFocus>('Superiores')
   const [activeLevel, setActiveLevel] = useState<WorkoutLevel>(2)
   const [openId, setOpenId] = useState<string | null>(null)
+  const character = useCharacter()
 
   const currentDay = getWorkoutByFocusAndLevel(activeFocus, activeLevel)
   const levelConfig = getLevelConfig(activeLevel)
@@ -47,10 +49,10 @@ export default function CatalogoClient() {
     { title: 'Desalongamento', groups: currentDay.cooldown },
   ].filter(section => section.groups.length > 0)
   const allExercises = sections.flatMap(section => section.groups.flat())
-  const with3D = allExercises.filter(ex => getAnimation(ex.id)).length
+  const with3D = allExercises.filter(ex => getAnimation(ex.id, character)).length
 
   const renderExercise = (ex: Exercise) => {
-    const animation = getAnimation(ex.id)
+    const animation = getAnimation(ex.id, character)
     const isOpen = openId === ex.id
     return (
       <li key={ex.id} className={`overflow-hidden rounded-[18px] border bg-brand-gray ${isOpen ? 'border-brand-border2 lg:col-span-full' : 'border-brand-border'}`}>

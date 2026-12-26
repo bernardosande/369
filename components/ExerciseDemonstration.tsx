@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useCharacter, type Character } from '@/lib/character'
 import type { Exercise } from '@/lib/workouts'
 import { ExerciseAnimation, type Animation3D } from './ExerciseAnimation'
 import { YouTubeEmbed } from './YouTubeEmbed'
@@ -95,8 +96,13 @@ const ANIMATIONS: Record<string, Animation3D> = {
   cd_c2: CHILD_POSE,
 }
 
-export function getAnimation(exerciseId: string): Animation3D | undefined {
-  return ANIMATIONS[exerciseId]
+// As mesmas animações com o Bubba, nas folhas de public/3d/bubba
+const BUBBA_ANIMATIONS: Record<string, Animation3D> = Object.fromEntries(
+  Object.entries(ANIMATIONS).map(([id, animation]) => [id, { ...animation, sheet: `bubba/${animation.sheet}` }])
+)
+
+export function getAnimation(exerciseId: string, character: Character): Animation3D | undefined {
+  return (character === 'bubba' ? BUBBA_ANIMATIONS : ANIMATIONS)[exerciseId]
 }
 
 export function ExerciseDemonstration({
@@ -107,7 +113,7 @@ export function ExerciseDemonstration({
   duringWorkout?: boolean
 }) {
   const [failed, setFailed] = useState(false)
-  const animation = ANIMATIONS[exercise.id]
+  const animation = getAnimation(exercise.id, useCharacter())
 
   if (!animation || failed) return <YouTubeEmbed videoId={exercise.videoId} title={exercise.name} />
 
