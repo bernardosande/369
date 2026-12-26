@@ -35,13 +35,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={`${splineSans.variable} ${splineMono.variable} ${oswald.variable}`}>
-      <head>
+      <body className="bg-brand-dark text-white antialiased font-body selection:bg-brand-orange/30">
+        {/* Com precedence, o React leva o link para o head sem conferir o resto: o Netlify insere texto ali */}
         <link
           href="https://api.fontshare.com/v2/css?f[]=tanker@400&display=swap"
           rel="stylesheet"
+          precedence="default"
         />
-      </head>
-      <body className="bg-brand-dark text-white antialiased font-body selection:bg-brand-orange/30">
         {children}
       </body>
     </html>
