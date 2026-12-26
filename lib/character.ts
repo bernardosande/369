@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 // Quem aparece nas animações 3D. A escolha fica guardada no navegador.
-export type Character = 'boneco' | 'bubba'
+export const CHARACTERS = ['boneco', 'bubba', 'ybot', 'xbot'] as const
+export type Character = (typeof CHARACTERS)[number]
 
 const KEY = '369:character'
 const listeners = new Set<() => void>()
@@ -10,7 +11,8 @@ let current: Character | null = null
 function readCharacter(): Character {
   if (current) return current
   try {
-    current = localStorage.getItem(KEY) === 'bubba' ? 'bubba' : 'boneco'
+    const saved = localStorage.getItem(KEY)
+    current = CHARACTERS.find(character => character === saved) ?? 'boneco'
   } catch {
     current = 'boneco'
   }

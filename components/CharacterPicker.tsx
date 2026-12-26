@@ -6,6 +6,8 @@ import { AnimationFrame } from './ExerciseAnimation'
 const OPTIONS: { id: Character; label: string; sheet: string }[] = [
   { id: 'boneco', label: 'Boneco', sheet: 'shoulderroll' },
   { id: 'bubba', label: 'Bubba', sheet: 'bubba/shoulderroll' },
+  { id: 'ybot', label: 'Y Bot', sheet: 'ybot/shoulderroll' },
+  { id: 'xbot', label: 'X Bot', sheet: 'xbot/shoulderroll' },
 ]
 
 // Escolha do personagem das animações, dentro do menu do painel

@@ -96,13 +96,20 @@ const ANIMATIONS: Record<string, Animation3D> = {
   cd_c2: CHILD_POSE,
 }
 
-// As mesmas animações com o Bubba, nas folhas de public/3d/bubba
-const BUBBA_ANIMATIONS: Record<string, Animation3D> = Object.fromEntries(
-  Object.entries(ANIMATIONS).map(([id, animation]) => [id, { ...animation, sheet: `bubba/${animation.sheet}` }])
+// As mesmas animações com outro personagem, nas folhas de public/3d/<personagem>
+const withCharacter = (character: Character): Record<string, Animation3D> => Object.fromEntries(
+  Object.entries(ANIMATIONS).map(([id, animation]) => [id, { ...animation, sheet: `${character}/${animation.sheet}` }])
 )
 
+const CHARACTER_ANIMATIONS: Record<Character, Record<string, Animation3D>> = {
+  boneco: ANIMATIONS,
+  bubba: withCharacter('bubba'),
+  ybot: withCharacter('ybot'),
+  xbot: withCharacter('xbot'),
+}
+
 export function getAnimation(exerciseId: string, character: Character): Animation3D | undefined {
-  return (character === 'bubba' ? BUBBA_ANIMATIONS : ANIMATIONS)[exerciseId]
+  return CHARACTER_ANIMATIONS[character][exerciseId]
 }
 
 export function ExerciseDemonstration({
