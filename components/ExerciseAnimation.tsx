@@ -34,11 +34,13 @@ export function ExerciseAnimation({
   animation,
   name,
   duringWorkout = false,
+  bare = false,
   onError,
 }: {
   animation: Animation3D
   name: string
   duringWorkout?: boolean
+  bare?: boolean // só o movimento, sem moldura nem etiqueta
   onError: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -96,17 +98,22 @@ export function ExerciseAnimation({
     }
   }, [animation, duringWorkout])
 
+  const canvas = (
+    <canvas
+      ref={canvasRef}
+      width={576}
+      height={324}
+      role="img"
+      aria-label={`Animação 3D: ${name}`}
+      className="block aspect-video w-full"
+      style={animation.mirror ? { transform: 'scaleX(-1)' } : undefined}
+    />
+  )
+  if (bare) return canvas
+
   return (
     <figure className="relative overflow-hidden rounded-[18px] bg-brand-gray">
-      <canvas
-        ref={canvasRef}
-        width={576}
-        height={324}
-        role="img"
-        aria-label={`Animação 3D: ${name}`}
-        className="block aspect-video w-full"
-        style={animation.mirror ? { transform: 'scaleX(-1)' } : undefined}
-      />
+      {canvas}
       <figcaption className="t-rotulo absolute bottom-[12px] left-[12px] rounded-[6px] bg-brand-dark px-[9px] py-[3px]">
         Animação 3D
       </figcaption>

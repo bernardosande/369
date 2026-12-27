@@ -3,7 +3,7 @@
 import { setCharacter, useCharacter, type Character } from '@/lib/character'
 import { AnimationFrame } from './ExerciseAnimation'
 
-const OPTIONS: { id: Character; label: string; sheet: string }[] = [
+export const CHARACTER_OPTIONS: { id: Character; label: string; sheet: string }[] = [
   { id: 'boneco', label: 'Boneco', sheet: 'shoulderroll' },
   { id: 'bubba', label: 'Bubba', sheet: 'bubba/shoulderroll' },
   { id: 'ybot', label: 'Y Bot', sheet: 'ybot/shoulderroll' },
@@ -18,7 +18,7 @@ export function CharacterPicker() {
     <div role="group" aria-labelledby="personagem-label" className="flex flex-col gap-[9px] p-[12px]">
       <span id="personagem-label" className="t-rotulo text-white/50">Personagem 3D</span>
       <div className="grid grid-cols-2 gap-[9px]">
-        {OPTIONS.map(({ id, label, sheet }) => {
+        {CHARACTER_OPTIONS.map(({ id, label, sheet }) => {
           const isSelected = id === character
           return (
             <button
